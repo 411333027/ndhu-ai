@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>東華問答站</title>
+<meta name="claude:search" content="東華大學學生的校園服務網站，有兩大主題：校園問答與處室資訊。學生可依分類提問，AI 助理會依整理自官網的辦事指南自動給出精簡回覆與官方連結，同學再互相補充與投票、選出最佳解答；處室資訊整理教務處、學務處、總務處、圖資處、國際處、諮商中心等單位的業務、位置、電話與官網連結。像校園版的 Dcard 問答區加上服務台通訊錄。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 親切、實用的校園服務台，不花俏
+   IDEA: 花蓮校園的問事處——問答是待處理的單子，處室資訊是服務台的通訊錄
+   PICTURE: 首頁是太平洋藍帶與中央山脈稜線；內頁的主角就是清單本身
+   COLOUR and TYPE: 太平洋藍主色、沙色底、珊瑚橘強調；Noto Serif TC 標題 + Noto Sans TC 內文
+   LAYOUT: 頂部導覽列；首頁＝搜尋＋主題入口＋常用系統；問答＝搜尋後才顯示結果；處室＝卡片清單 */
+:root{color-scheme:light dark;--bg:light-dark(#f7f3ec,#0d1b24);--card:light-dark(#fff,#132834);--ink:light-dark(#14232c,#e9eef1);--mut:light-dark(#5b6870,#9fb0ba);--line:light-dark(#e3ddd2,#22394a);--sea:light-dark(#0b4f6c,#0b3a50);--sea2:light-dark(#dcebf2,#173d52);--link:light-dark(#0b4f6c,#8fd0ee);--acc:#e8643a;--ok:light-dark(#1d7a55,#5fd3a0)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans TC",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Noto Serif TC",serif;line-height:1.15;text-wrap:balance;margin:0}
+a{color:var(--link)}
+button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
+button{cursor:pointer;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);padding:0 16px}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.pri{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700}
+.muted{color:var(--mut);font-size:14px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 max(5vw,16px)}
+.view{display:none}.view.on{display:block}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.nav{background:var(--sea);color:#fff;position:sticky;top:0;z-index:5}
+.nav .wrap{display:flex;align-items:center;gap:8px 20px;flex-wrap:wrap;min-height:60px}
+.brand{font-family:"Noto Serif TC",serif;font-weight:900;font-size:22px;color:#fff;text-decoration:none;margin-inline-end:auto}
+.nav nav{display:flex;gap:4px;flex-wrap:wrap}
+.nav nav a{color:#fff;text-decoration:none;padding:10px 14px;border-radius:10px;opacity:.85}
+.nav nav a[aria-current=page]{background:rgba(255,255,255,.16);opacity:1;font-weight:700}
+.hero{background:var(--sea);color:#fff;position:relative;overflow:hidden;padding:24px 0 86px}
+.hero svg.ridge{position:absolute;left:0;right:0;bottom:0;width:100%;height:84px}
+.hero .wrap{position:relative;display:grid;gap:16px}
+.hero h1{font-size:clamp(32px,5vw,50px)}
+.hero p{margin:0;opacity:.9;max-width:62ch}
+.bar{display:flex;gap:10px;flex-wrap:wrap}
+.bar input{flex:1 1 260px;min-height:50px;border-radius:12px;border:0;padding:0 16px;background:#fff;color:#14232c}
+.bar .pri{min-height:50px;padding:0 22px}
+.ptitle{background:var(--sea);color:#fff;padding:22px 0 26px}
+.ptitle h1{font-size:clamp(28px,4vw,40px)}
+.ptitle p{margin:6px 0 0;opacity:.88}
+</style>
+<header class="nav"><div class="wrap">
+  <a class="brand" href="#home">東華問答站</a>
+  <nav aria-label="主要導覽"><a href="#home" data-nav="home">首頁</a><a href="#qa" data-nav="qa">校園問答</a><a href="#offices" data-nav="offices">處室資訊</a></nav>
+</div></header>
+
+<!-- ============ 首頁 ============ -->
+<style>
+.res{margin-top:22px;display:none;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr))}
+.res.on{display:grid}
+.res section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px}
+.res h2{font-size:18px;margin-bottom:8px}
+.res a{display:block;padding:7px 0;border-bottom:1px solid var(--line);text-decoration:none}
+.res a:last-child{border:0}
+.sec{padding:34px 0 8px}
+.sec>h2{font-size:clamp(22px,3vw,28px);margin-bottom:6px}
+.topics{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px;margin-top:16px}
+.topic{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;display:grid;gap:6px}
+.topic h3{font-size:18px}
+.topic .acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:4px}
+.topic .acts a{font-size:14px;padding:6px 12px;border-radius:999px;background:var(--sea2);color:var(--ink);text-decoration:none}
+.notice{display:flex;flex-wrap:wrap;gap:4px 12px;justify-content:space-between;align-items:center;margin-top:22px;padding:14px 18px;border-radius:14px;background:var(--sea2);color:var(--ink);text-decoration:none;border-left:5px solid var(--acc)}
+.notice b{color:var(--link);white-space:nowrap}
+.links{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px;margin-top:14px}
+.links a{display:block;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;text-decoration:none;color:var(--ink)}
+.links a:hover{border-color:var(--sea)}.links b{display:block;color:var(--link)}.links span{font-size:13px;color:var(--mut)}
+.sos{margin-top:28px;background:var(--acc);color:#fff;border-radius:16px;padding:18px 22px;display:flex;gap:10px 28px;flex-wrap:wrap;align-items:center}
+.sos b{font-size:20px;white-space:nowrap}
+.sos span{white-space:nowrap}
+</style>
+<div class="view" id="v-home">
+  <section class="hero">
+    <div class="wrap">
+      <h1>在東華遇到問題，從這裡開始</h1>
+      <p>一次搜尋官網辦事指南、同學問答和處室資訊；找不到就直接提問，AI 助理會從官網資料找出答案並附上連結。</p>
+      <div class="bar">
+        <input id="hq" type="search" placeholder="搜尋問題或處室，例如：宿舍報修、加退選、就學貸款" aria-label="搜尋問題或處室">
+        <button class="pri" data-ask>我要提問</button>
+      </div>
+    </div>
+    <svg class="ridge" viewBox="0 0 1200 84" preserveAspectRatio="none" aria-hidden="true">
+      <path d="M0 62 L120 30 L210 54 L330 12 L420 46 L520 22 L640 52 L760 8 L860 42 L980 18 L1080 48 L1200 26 L1200 84 L0 84Z" fill="#fff" opacity=".12"/>
+      <path d="M0 72 L160 50 L300 68 L450 42 L600 66 L780 38 L940 64 L1100 46 L1200 60 L1200 84 L0 84Z" fill="var(--bg)"/>
+    </svg>
+  </section>
+  <div class="wrap">
+    <div class="res" id="hres"><section><h2>官網辦事指南</h2><div id="hresK"></div></section><section><h2>相關問答</h2><div id="hresQ"></div></section><section><h2>相關處室</h2><div id="hresO"></div></section></div>
+    <a class="notice" href="#o-lic" data-vpn>最新提醒：東華e學苑目前只限校內網路使用，在校外請先連學校 VPN。<b>看 VPN 設定 →</b></a>
+    <div class="sec"><h2>依主題找答案</h2><p class="muted" style="margin:0">每個主題都列出負責的處室，點「聯絡處室」看位置、電話與官網。</p>
+      <div class="topics" id="topics"></div></div>
+    <div class="sec"><h2>在校生常用系統</h2><p class="muted" style="margin:0">整理自東華大學官網首頁，點了會開新分頁。</p><div class="links" id="links"></div></div>
+    <div class="sos" role="note"><b>緊急狀況</b><span>校安專線 24H：03-890-6995</span><span>校安手機 24H：0937-295995</span><span>危急時請直接撥 119 / 110</span></div>
+  </div>
+</div>
+
+<!-- ============ 校園問答 ============ -->
+<style>
+.qa{display:grid;grid-template-columns:240px minmax(0,1fr);gap:28px;padding-top:22px;padding-bottom:20px}
+@media(max-width:820px){.qa{grid-template-columns:minmax(0,1fr)}}
+.side h2{font-size:18px;margin:0 0 10px}
+.cats{display:flex;flex-direction:column;gap:4px}
+@media(max-width:820px){.cats{flex-direction:row;overflow-x:auto;padding-bottom:4px}.cats button{flex:none}}
+.cats button{text-align:start;border:0;background:none;display:flex;justify-content:space-between;gap:12px}
+.cats button[aria-pressed=true]{background:var(--sea2);font-weight:700}
+.stat{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:20px}
+.stat div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px}
+.stat b{display:block;font-size:26px;font-family:"Noto Serif TC",serif}
+@media(max-width:820px){.stat{display:none}}
+.tools{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;align-items:center}
+.tools input{flex:1 1 220px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);padding:0 12px}
+.tools button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.list{display:grid;gap:12px}
+.item{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px;display:grid;grid-template-columns:64px minmax(0,1fr);gap:16px;cursor:pointer;text-align:start;width:100%}
+.item:hover{border-color:var(--sea)}
+.cnt{border-radius:10px;background:var(--sea2);text-align:center;padding:8px 0;font-size:13px;align-self:start}
+.cnt b{display:block;font-size:20px}
+.cnt.ok{background:var(--ok);color:var(--bg)}
+.item h3{font-size:18px;margin-bottom:4px}
+.meta{display:flex;flex-wrap:wrap;gap:6px 12px;color:var(--mut);font-size:13px}
+.tag{background:var(--sea2);color:var(--ink);border-radius:999px;padding:1px 10px;font-size:13px;white-space:nowrap}
+.empty{padding:36px;text-align:center;border:2px dashed var(--line);border-radius:14px;color:var(--mut)}
+.note{font-size:13px;color:var(--mut);margin-top:14px}
+.kb{border:1px solid var(--line);border-radius:12px;background:var(--card);padding:0 14px;margin-bottom:8px}
+.kb summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
+.kb p{margin:0 0 10px}
+.kbbox{margin-bottom:20px}.kbbox h3{font-size:18px;margin-bottom:8px}
+</style>
+<div class="view" id="v-qa">
+  <div class="ptitle"><div class="wrap"><h1>校園問答</h1><p>提問後 AI 助理會自動先回覆；解決了記得選出最佳解答，幫下一個同學省時間。</p></div></div>
+  <div class="wrap" style="max-width:900px;padding-top:22px;padding-bottom:20px">
+    <div class="tools" id="tabs">
+      <input id="q" type="search" placeholder="輸入你想問的事，例如：停修、宿舍網路、車證" aria-label="搜尋問答">
+      <button data-s="search" aria-pressed="true">搜尋問答</button><button data-s="mine" aria-pressed="false">我的提問</button>
+      <button class="pri" data-ask>我要提問</button>
+    </div>
+    <div class="list" id="list"></div>
+    <p class="note">為了版面清爽，過去的問答不會直接列出，輸入關鍵字才會顯示相關內容。標示「範例」的是示範內容；匿名只會對其他同學隱藏名字。</p>
+  </div>
+</div>
+
+<!-- ============ 問題詳情 ============ -->
+<style>
+#v-q .wrap{max-width:880px;padding-top:20px;padding-bottom:20px}
+.back{border:0;background:none;padding:0;color:var(--link);font-weight:700}
+.qcard{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px;margin:12px 0 16px}
+.qcard h2{font-size:clamp(24px,3.4vw,32px);margin:8px 0 12px}
+.body{white-space:pre-wrap;overflow-wrap:anywhere}
+.stamp{display:inline-block;border:2px solid var(--ok);color:var(--ok);border-radius:8px;padding:0 10px;font-weight:700;transform:rotate(-3deg)}
+.rel{background:var(--sea2);border-radius:14px;padding:12px 16px;margin-bottom:20px;font-size:15px}
+.rel a{font-weight:700}
+.ans{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin-bottom:12px}
+.ans.best{border:2px solid var(--ok)}
+.ans.ai{background:var(--sea2)}
+.acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.acts button{min-height:38px;font-size:14px;padding:0 12px}
+.reply{display:grid;gap:10px;margin-top:20px}
+textarea{width:100%;min-height:120px;border-radius:12px;border:1px solid var(--line);background:var(--card);padding:12px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.aibox{border:1px dashed var(--sea);border-radius:14px;padding:14px 16px;margin-bottom:16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;justify-content:space-between}
+</style>
+<div class="view" id="v-q"><div class="wrap" id="detail"></div></div>
+
+<!-- ============ 處室資訊 ============ -->
+<style>
+.offs{padding-top:22px;padding-bottom:20px;display:grid;gap:16px}
+.off{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px 22px;scroll-margin-top:80px}
+.off.hi{border:2px solid var(--acc)}
+.off>header{display:flex;justify-content:space-between;gap:8px 16px;flex-wrap:wrap;align-items:baseline}
+.off h2{font-size:24px}
+.off .info{display:flex;flex-wrap:wrap;gap:4px 18px;margin:8px 0 4px;font-size:15px}
+.off .info span{white-space:nowrap}
+.grps{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px;margin-top:12px}
+.grp{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--bg)}
+.grp h3{font-size:17px;margin-bottom:4px}
+.grp p{margin:0;font-size:14px}
+.grp .c{margin-top:6px;font-size:14px;display:grid;gap:2px}
+.src{font-size:13px;color:var(--mut)}
+</style>
+<div class="view" id="v-offices">
+  <div class="ptitle"><div class="wrap"><h1>處室資訊</h1><p>不知道該找誰？輸入你要辦的事，例如「宿舍報修」「出國交換」「郵件包裹」。</p></div></div>
+  <div class="wrap offs">
+    <div class="tools"><input id="oq" type="search" placeholder="搜尋處室、組別或業務" aria-label="搜尋處室"></div>
+    <section><h2 style="font-size:24px;margin-bottom:4px">常見辦事指南</h2><p class="muted" style="margin:0 0 12px">整理自各單位官網，點開看步驟與官方網頁。</p><div id="guides"></div></section>
+    <h2 style="font-size:24px;margin-top:10px">各處室</h2>
+    <div id="olist" class="offs" style="padding:0"></div>
+    <p class="src">資料整理自東華大學各單位官網（2026 年 12 月查詢）。官網沒寫的電話或位置這裡就不列，請點官網連結確認；分機、業務若有異動，以官網公告為準。學校總機：03-890-3000｜地址：974301 花蓮縣壽豐鄉大學路二段一號</p>
+  </div>
+</div>
+
+<!-- ============ 提問視窗 ============ -->
+<style>
+.dlg{position:fixed;inset:0;background:rgba(5,20,30,.55);display:none;align-items:flex-start;justify-content:center;padding:4vh 12px;overflow:auto;z-index:9}
+.dlg.on{display:flex}
+.dlg form{background:var(--card);border-radius:18px;padding:24px;width:min(640px,100%);display:grid;gap:14px}
+.dlg label{display:grid;gap:6px;font-weight:500}
+.dlg input[type=text],.dlg select{min-height:46px;border-radius:12px;border:1px solid var(--line);background:var(--bg);padding:0 12px}
+.sim{background:var(--sea2);border-radius:12px;padding:10px 14px;font-size:14px;display:none}
+.sim a{display:block;padding:4px 0}
+.err{color:var(--acc);font-size:14px;min-height:1em}
+footer{margin-top:40px;border-top:1px solid var(--line);padding:22px 0 40px;font-size:14px;color:var(--mut)}
+</style>
+<div class="dlg" id="dlg" role="dialog" aria-modal="true" aria-labelledby="dlgT">
+  <form id="form">
+    <h2 id="dlgT" style="font-size:26px">提出問題</h2>
+    <label>問題標題<input type="text" id="fTitle" maxlength="80" required placeholder="一句話說清楚，例如：宿舍冷氣壞了要去哪裡報修？"></label>
+    <div class="sim" id="sim"></div>
+    <label>分類<select id="fCat"></select></label>
+    <label>詳細說明<textarea id="fBody" maxlength="2000" placeholder="你的系級、試過哪些方法、卡在哪一步，越清楚越容易得到答案"></textarea></label>
+    <label class="row" style="font-weight:400"><input type="checkbox" id="fAnon" style="width:22px;height:22px"> 匿名提問（其他同學看不到你的名字）</label>
+    <p class="muted" style="margin:0">送出後，AI 助理會先從官網資料找答案並自動回覆，其他同學也能接著補充。</p>
+    <div class="err" id="fErr"></div>
+    <div class="row" style="justify-content:flex-end"><button type="button" id="cancel">取消</button><button class="pri" type="submit">送出問題</button></div>
+  </form>
+</div>
+<footer><div class="wrap">東華問答站是學生互助的問答平台，不是學校官方網站；正式規定與時程請以 <a href="https://www.ndhu.edu.tw">國立東華大學官網</a> 公告為準。</div></footer>
+
+<script>
+{
+const OFFICES=[
+ {k:"aa",n:"教務處",url:"https://aa.ndhu.edu.tw/",d:"學籍、註冊、成績、選課與課程相關業務。",info:[],g:[
+  {n:"註冊組",t:"註冊、學籍、成績、轉系所申請、修業年限",c:["分機 6112～6116"],u:"https://aa.ndhu.edu.tw/p/404-1004-158429.php"},
+  {n:"課務組",t:"選課（初選、加退選）、期中停修、教學意見調查",c:["分機 6122～6126"],u:"https://aa.ndhu.edu.tw/p/404-1004-13651.php"},
+  {n:"綜合業務組",t:"教務綜合業務",c:[],u:"https://aa.ndhu.edu.tw/p/404-1004-13659.php"},
+  {n:"招生專責辦公室",t:"招生",c:[],u:"https://aa.ndhu.edu.tw/p/404-1004-121760.php"}]},
+ {k:"osa",n:"學生事務處",url:"https://osa.ndhu.edu.tw/",d:"住宿、獎助學金、社團、健康與職涯等學生生活業務。",info:["校安專線 24H：03-890-6995","校安手機 24H：0937-295995"],g:[
+  {n:"生活輔導組",t:"學生宿舍申請、寒暑假住宿、宿舍報修、校外賃居、獎助學金、就學貸款、學雜費減免、急難救助、兵役、請假與申訴、遺失物、工讀資訊",c:[],u:"https://osa.ndhu.edu.tw/p/412-1005-489.php"},
+  {n:"課外活動組",t:"社團、學生自治會、器材與場地借用、社團補助與獎學金",c:[],u:"https://osa.ndhu.edu.tw/p/412-1005-490.php"},
+  {n:"衛生保健組",t:"健康中心、新生健康檢查、傷口護理與就醫資訊、傳染病防治",c:["03-890-6252"],u:"https://osa.ndhu.edu.tw/p/412-1005-492.php"},
+  {n:"畢業生及校友服務組",t:"職涯輔導、UCAN 職能診斷、校園徵才與就業博覽會、實習公告",c:[],u:"https://rb005.ndhu.edu.tw/"},
+  {n:"原住民族學生資源中心",t:"原住民族學生輔導與資源",c:[],u:"https://rc110.ndhu.edu.tw/"}]},
+ {k:"ga",n:"總務處",url:"https://ga.ndhu.edu.tw/",d:"校園設施、交通、報修、繳費與郵件。",info:["genera@gms.ndhu.edu.tw"],g:[
+  {n:"事務組",t:"校園交通與車輛管理、校園商店與特約商店、場地與物品借用、校園遺失物公告",c:["行政大樓 1 樓 107、109 室","場地借用：03-8906333","借用檔期：03-8906316"],u:"https://ga.ndhu.edu.tw/p/412-1006-1890.php?Lang=zh-tw"},
+  {n:"營繕組",t:"校內設施損壞線上報修（教學設備及網路除外）、漏水通報",c:["行政大樓 1 樓 111 室"],u:"https://sys.ndhu.edu.tw/GA/GaApply/login.aspx",ul:"線上報修系統"},
+  {n:"出納組",t:"學雜費繳納資訊、工讀金與獎助學金入帳查詢",c:["行政大樓 1 樓 108 室"],u:"https://ga.ndhu.edu.tw/p/412-1006-1892.php?Lang=zh-tw"},
+  {n:"文書組（收發室）",t:"郵件與包裹查詢、領取（上班時間攜帶證件）",c:["收發室：行政大樓 122 室","(03)890-6354"],u:"https://ga.ndhu.edu.tw/p/412-1006-2241.php?Lang=zh-tw"},
+  {n:"經營保管組",t:"宿舍管理、學位服借用",c:["行政大樓 2 樓 203 室"],u:"https://ga.ndhu.edu.tw/p/412-1006-1893.php?Lang=zh-tw"},
+  {n:"環境保護組",t:"垃圾分類、校園犬隻管理、校園景觀",c:["行政大樓 1 樓 114 室"],u:"https://ga.ndhu.edu.tw/p/412-1006-1894.php?Lang=zh-tw"}]},
+ {k:"lic",n:"圖書資訊處",url:"https://lic.ndhu.edu.tw/",d:"圖書館與校園網路、資訊系統。",info:["lic@ndhu.edu.tw"],g:[
+  {n:"圖書服務",t:"館藏查詢、電子資料庫、論文比對系統、圖書館空間預約、薦購與館際取得",c:["(03)890-6838"],u:"https://lib.ndhu.edu.tw"},
+  {n:"資訊服務",t:"SSL VPN（校外連回學校）、無線網路、學生宿舍網路、網路報修、校園授權軟體、Teams、電腦教室",c:["(03)890-6708"],u:"https://inc.ndhu.edu.tw"}]},
+ {k:"oia",n:"國際事務處",url:"https://oia.ndhu.edu.tw/",d:"出國交換、雙聯學位、境外學生服務。",info:["行政大樓 601 室","03-890-5109、5107","oia@gms.ndhu.edu.tw"],g:[
+  {n:"全球移動組",t:"出國交換、國際交流活動、雙聯學位",c:["03-890-5119、5173","issa@gms.ndhu.edu.tw"],u:"https://oia.ndhu.edu.tw/"},
+  {n:"國際招生組",t:"外籍學位生招生、獎助學金",c:["03-890-5112、5114","admission@gms.ndhu.edu.tw"],u:"https://oia.ndhu.edu.tw/"},
+  {n:"國際合作組",t:"校際交流合作、來校交換與短期來訪",c:["03-890-5109、5107、5108","ice@gms.ndhu.edu.tw"],u:"https://oia.ndhu.edu.tw/"}]},
+ {k:"pcc",n:"心理諮商輔導中心",url:"https://pcc1.ndhu.edu.tw/",d:"個別與團體諮商、心理測驗、身心障礙學生資源教室。可電話、e-mail 或親自前往預約，初談約 20～30 分鐘。",info:["學期間 週一至五 8:00–12:00、13:30–17:00","學期間夜間 週一至四 17:00–21:00","寒暑假 週一至五 8:00–17:00"],g:[
+  {n:"心理諮商組、預防推廣組",t:"個別諮商、團體諮商、心理測驗、心理衛教活動",c:["學生活動中心西側 2 樓","櫃臺 03-8906896","助理 03-8906270"],u:"https://pcc1.ndhu.edu.tw/"},
+  {n:"資源教室",t:"身心障礙學生相關服務",c:["學生活動中心西側 1 樓","03-8906264～6267、03-8903155","LINE：@631ycixc"],u:"https://pcc1.ndhu.edu.tw/"}]},
+ {k:"other",n:"其他行政單位",url:"https://www.ndhu.edu.tw/p/412-1000-18205.php?Lang=zh-tw",d:"學生較少直接接觸，但辦特定事務時可能需要。",info:[],g:[
+  {n:"研究發展處",t:"研究計畫、產學合作",c:[],u:"https://rdoffice.ndhu.edu.tw/"},
+  {n:"教學卓越中心",t:"教學資源與學習支援",c:[],u:"https://ndhucte.ndhu.edu.tw/"},
+  {n:"秘書室",t:"校務會議與行政協調",c:[],u:"https://secret.ndhu.edu.tw/"},
+  {n:"人事室、主計室",t:"人事與會計業務",c:[],u:"https://personnel.ndhu.edu.tw/"},
+  {n:"永續發展中心",t:"校園永續與 SDGs",c:[],u:"https://sdgs.ndhu.edu.tw/"}]}
+];
+/* 官網知識庫：2026 年 12 月整理自東華大學各單位官網與校園公告。只放較穩定的流程；每年變動的日期一律寫「依公告」。 */
+const KB=[
+ /* ===== 選課與學業 ===== */
+ {t:"選課五階段：初選、退選、加退選、加簽、停修",c:"study",k:["選課","初選","加選","退選","加退選","加簽","選課制度","選不到","額滿","課程"],a:"選課分五個階段。初選：新生約在開學前一週，舊生在前一學期期末（約 6 月、12 月），大學部依年級分段，高年級先選。退選：加退選前一天開放。加退選：通常在開學第一週，此階段先上網的人先選到。加簽：加退選結束後 2～3 天開始，只能加課不能退課，須經授課老師同意。期中停修：見停修說明。加退選結束後的紀錄就是最終選課結果，務必上網確認。課務組：03-890-6122～6126。",u:"https://aa.ndhu.edu.tw/p/406-1004-17690,r1335.php",s:"https://sys.ndhu.edu.tw/AA/CLASS/subjselect/"},
+ {t:"限修模式與選課篩選",c:"study",k:["限修","篩選","被篩","本系優先","大一優先","限修人數"],a:"初選結束後，系統依各課程的「限修模式」與「限修人數」篩選，例如「本系所學生優先」，篩選後的結果才是正式選課紀錄。加退選階段所有課程一律是先上網者優先。舊生選了「大一優先」的課，可能在新生初選後被篩掉。",u:"https://aa.ndhu.edu.tw/p/406-1004-107614,r1335.php"},
+ {t:"不知道該選哪些課、課規查詢",c:"study",k:["課規","課程規劃","該選什麼","畢業條件","修課順序","不知道選"],a:"先到課規查詢系統，查你入學年度所屬學系的「課程規劃表」。系所專業課程問系辦。體育課問體育中心（03-890-6613），其他校核心通識課問通識教育中心（03-890-6602、6605、6607）。",u:"https://aa.ndhu.edu.tw/p/406-1004-107633,r4107.php",s:"https://sys.ndhu.edu.tw/aa/class/RuleSearch/rulebasic.aspx"},
+ {t:"大一新生要自己選課嗎",c:"study",k:["新生選課","大一","體育","中文能力與涵養","自動匯入","轉學生選課"],a:"大一新生的「體育(一)」「體育(二)」「中文能力與涵養」3 門課，會統一匯入課表，不用自己選。其餘課程（專業課與校核心課）都要自己上網選。",u:"https://aa.ndhu.edu.tw/p/406-1004-107630,r4107.php"},
+ {t:"選課密碼忘記、選課系統連不上",c:"study",k:["選課密碼","忘記密碼","連不上","登不進","選課系統","無法登入"],a:"選課密碼忘了：到「選課密碼查詢及修改」頁面，輸入學號、身分證字號後重置，新密碼會寄到學校信箱。系統連不上：確認網路正常後，從學校首頁→教務處→教務資訊系統進入；還是不行就打課務組 03-890-6122～6126。",u:"https://aa.ndhu.edu.tw/p/406-1004-107613,r4107.php",s:"https://sys.ndhu.edu.tw/AA/CLASS/StudPassCheck/"},
+ {t:"衝堂、補選課",c:"study",k:["衝堂","補選","逾期加退選","時間衝突"],a:"不能選上課時間互相衝突的科目，否則會被註銷。開學後因調課而衝堂，要馬上退選。選課期間結束後不再受理異動；特殊情形要在加退選截止後一週內向系辦提出，經專簽同意才能辦。",u:"https://aa.ndhu.edu.tw/var/file/4/1004/attach/81/pta_122874_3099085_72156.pdf"},
+ {t:"期中停修",c:"study",k:["停修","期中停修","退課","停修碼","被當","W"],a:"大約在學期第 10～12 週受理，確切日期看校務行事曆。向任課老師取得停修碼（QR-Code），在選課系統輸入並確認，就完成停修。每學期限一科，停修後學分不得低於系所規定的最低學分。停修科目仍會登在成績單上，註記「停修（W）」，學分不計入。",u:"https://aa.ndhu.edu.tw/p/406-1004-17708,r1335.php"},
+ {t:"學分費怎麼繳、哪些課要繳",c:"study",k:["學分費","繳費","加選繳費","教育學程"],a:"大學部 1～4 年級一般課程不另收學分費；教育學程、暑期課程、重修專班等才要繳。舊生分兩階段：先依初選結果併入註冊繳費單，加退選後再依最後結果補收或退費。新生第一學期是加退選後一次繳。繳費單在臺灣銀行學雜費入口網下載。",u:"https://aa.ndhu.edu.tw/p/406-1004-17775,r1335.php",s:"https://school.bot.com.tw"},
+ {t:"校際選課（到外校修課）",c:"study",k:["校際選課","外校","跨校","他校修課"],a:"以本校當學期沒開的課為原則。大學部每學期最多 6 學分，且不超過在本校選課總學分的三分之一。填「校際選課申請表」，經系所主管核章，在開學上課後一週內（暑修為兩週內）送教務處課務組登記。",u:"https://aa.ndhu.edu.tw/p/406-1004-17750,r4107.php"},
+ {t:"暑修",c:"study",k:["暑修","暑期課程","重修","暑假修課"],a:"暑期開課資訊約在每年 5 月下旬公告在教務處最新消息，依公告時間上網報名。每期以不超過 3 科為原則。休學中或已達退學標準的學生不能修。到外校暑修要依校際選課規定辦理。",u:"https://aa.ndhu.edu.tw/p/406-1004-17766,r4107.php"},
+ {t:"轉系",c:"study",k:["轉系","轉所","換系","轉學系"],a:"每學期由註冊組公告申請期間（近年申請下學期轉系約在 12 月～1 月，申請上學期約在 5～6 月）。在「學生轉系所申請系統」線上填寫第一、二志願並上傳備審 PDF，不用印紙本。學士班要和導師約談。核准名單會公告在教務處網頁，獲准後可自行補發新系所的學生證。",u:"https://aa.ndhu.edu.tw/p/406-1004-233508,r1064.php"},
+ {t:"抵免學分",c:"study",k:["抵免","學分抵免","轉學生","免修"],a:"轉學生、轉系生等，依行事曆期限登錄「學生申請抵免學分系統」，準備抵免申請單、原校成績單正本和授課大綱。必選修學分向系所申請，通識學分向通識教育中心申請。原則上只能申請一次。",u:"https://aa.ndhu.edu.tw/p/406-1004-207165,r1336.php"},
+ {t:"輔系、雙主修",c:"study",k:["輔系","雙主修","副修","第二專長"],a:"學士班修讀滿一年後可申請。輔系除本系畢業學分外，要加修輔系規定科目至少 20 學分；雙主修要加修對方系主修領域至少 40 學分。大三下在「學士班學程選課輔助及畢業初審系統」選定。註冊組：03-8906112～6116。",u:"https://aa.ndhu.edu.tw/p/406-1004-74307,r1336.php"},
+ {t:"校核心（通識）課程規定",c:"study",k:["通識","校核心","通識學分","體育課","英文課"],a:"學士班畢業前要修校核心課程，分英語、中文、體育、通識四大區塊，詳細要求在課規系統查。修跟自己本系專業相關的通識課，不計入通識學分。問題請洽通識教育中心：03-890-6602、6605、6607。",u:"https://aa.ndhu.edu.tw/p/406-1004-17698,r4107.php"},
+ {t:"查成績、GPA 與成績退學",c:"study",k:["成績","查成績","gpa","被當","二一","退學","學業成績"],a:"成績在「電子學習履歷系統」查詢。學期平均不及格（學士班未達 GPA 2.00）要接受學習輔導。依學則第 43 條，連續二學期或累計三學期學業平均不及格，且歷年修習學分三分之二以上不及格者會被退學；修 10 學分以下或身障生不受此限，實際以最新學則為準。註冊組：03-8906112～6116。",u:"https://aa.ndhu.edu.tw/p/404-1004-203540-1.php?Lang=zh-tw",s:"https://sys.ndhu.edu.tw/CTE/Ed_StudP_WebSite/"},
+ {t:"成績單、在學證明、其他證明文件",c:"study",k:["成績單","在學證明","證明","名次","休學證明","列印"],a:"中、英文歷年成績單：持悠遊卡學生證到行政大樓 1 樓、4 樓或圖書館流通櫃台旁的自助列印機，登入學號與信箱密碼即可列印。在學證明：完成當學期繳費（或就貸）與網路註冊後，在「電子學習履歷系統」自行列印。其他證明：用「學生線上申請證件系統」申請、繳費，做好後到行政大樓 4 樓註冊組領取。",u:"https://aa.ndhu.edu.tw/p/406-1004-207028,r5142.php"},
+ {t:"學生證遺失補發",c:"study",k:["學生證","遺失","補發","不見","悠遊卡","掛失"],a:"先到學生證掛失系統註銷原卡，再到「學生線上申請證件系統」申請補發。系統狀態顯示「可領取」後，到行政大樓 4 樓註冊組領取。沒有掛失成功就無法補發。註冊組：03-8906112～6116。",u:"https://aa.ndhu.edu.tw/p/406-1004-74328,r1336.php"},
+ {t:"休學、復學、退學",c:"study",k:["休學","退學","復學","轉學","離校","休學幾學期"],a:"受理期間是學期開始到期末考前一週，開學後才休學會依在學比例退費。到「學生線上休、退、復學系統」登錄後印出申請單，到系辦與各單位核章再送註冊組。一次可申請 1～4 學期，累計以 4 學期為原則，不能在學期中復學。休學期滿前 1 個月起可線上申請復學，逾期未復學以退學論。",u:"https://aa.ndhu.edu.tw/p/406-1004-74285,r1336.php",s:"https://aa.ndhu.edu.tw/p/406-1004-74317,r1336.php"},
+ {t:"註冊與學雜費繳費單",c:"study",k:["註冊","繳費單","學雜費","學費","沒收到繳費單","繳費"],a:"學校不寄繳費單，請到臺灣銀行學雜費入口網自行下載。要在期限內完成繳費（或辦好就學貸款），並在「網路註冊系統」更新學籍資料（每學期都要）。逾期未繳費、也沒請假或休學，依學則會被退學。不方便下載的話，可打總務處出納組 03-8906366 申請寄紙本。",u:"https://aa.ndhu.edu.tw/p/406-1004-74294,r1336.php",s:"https://school.bot.com.tw"},
+ {t:"延畢生學雜費",c:"study",k:["延畢","大五","延長修業","延畢學費"],a:"大學部在修業年限內（8 學期）繳全額學雜費。延長修業期間依當學期學分：未滿 5 學分繳 1/4，5～8.5 學分繳 1/2，9 學分以上繳全額。",u:"https://aa.ndhu.edu.tw/p/406-1004-175369,r1064.php"},
+ {t:"畢業離校、領學位證書",c:"study",k:["畢業","離校","學位證書","畢業證書","離校手續"],a:"期末考前會開放「畢業生離校手續單一窗口系統」，先處理借書、欠費等事項。當學期成績都到齊且及格、系統各欄都顯示「O」就算完成。之後持學生證到行政大樓 4 樓註冊組領學位證書，也可以申請郵寄。研究生另外要交紙本離校手續單。",u:"https://aa.ndhu.edu.tw/p/406-1004-202000,r1336.php",s:"https://sys.ndhu.edu.tw/AA/REG/single/login.aspx"},
+ {t:"期中停修以外的課務公告",c:"study",k:["免修","教學意見","課務公告","選課公告"],a:"免修申請、教學意見調查、加退選時間等，每學期由課務組公告，請看教務處「新生、轉學生選課訊息」與公告事項。課務組：(03)8906122～6126。",u:"https://aa.ndhu.edu.tw/p/403-1004-4110-1.php"},
+ {t:"學生請假",c:"study",k:["請假","病假","事假","心理調適假","生理假","缺課","曠課","考試請假"],a:"用「學生線上請假系統」（學校首頁→在校生→學生生活資訊）。准假權限：3 天內由導師、7 天內由系主任、8 天以上由學務長核准。考試期間請假要先經任課老師同意。心理調適假每學期 3 天內不需證明（考試期間除外）。生活輔導組：03-8906221。",u:"https://announce.ndhu.edu.tw/mail_display.php?timestamp=1701737835"},
+ {t:"圖書館開館與借書",c:"study",k:["圖書館","開館","借書","還書","續借","讀書","自習"],a:"學期中週一至週五 08:00–22:00，週末與寒暑假 09:00–17:00，國定假日休館，實際以圖書館行事曆為準。一般圖書無人預約時，可在到期前 7 天內上網續借。圖書服務：(03)890-6838。",u:"https://lib.ndhu.edu.tw/p/404-1175-214495.php?Lang=zh-tw"},
+ {t:"東華e學苑（線上課程平台）",c:"it",k:["e學苑","elearn","moodle","線上課程","課程平台","教材"],a:"網址 elearn4.ndhu.edu.tw，用 gms 帳號密碼登入（不用輸入 @gms.ndhu.edu.tw）。要先登入過，才會收到課程資訊。注意：2026 年 11 月 26 日起，因資安考量暫時只限校內網路連線，在校外要先連學校 VPN 再登入。問題請洽教學卓越中心：03-8906422。",u:"https://elearn4.ndhu.edu.tw/moodle/",s:"https://announce.ndhu.edu.tw/mail_display.php?timestamp=1795681037"},
+ {t:"校外連不上東華e學苑（要先開 VPN）",c:"it",k:["vpn","校外","e學苑連不上","連不上e學苑","在家","進不去","e學苑"],a:"學校 2026 年 11 月 26 日公告：因資安防護考量，東華e學苑在完成安全強化前只限校內網路連線。在家或校外要先連上學校 SSL VPN，再登入 e學苑。VPN 設定方式見「學校 VPN（SSL VPN）設定」。問題請洽教學卓越中心：03-8906422。",u:"https://announce.ndhu.edu.tw/mail_display.php?timestamp=1795681037",s:"https://inc.ndhu.edu.tw/p/412-1009-15549.php?Lang=zh-tw"},
+ {t:"學校 VPN（SSL VPN）設定",c:"it",k:["vpn","ssl vpn","sslvpn","ivanti","pulse","校外","連回學校","電子資源","資料庫"],a:"在校教職員工和在學學生都能用，連上後等同在校內上網，可用 e學苑、圖書館電子資源、下載授權軟體。軟體是 Ivanti Secure Access Client（舊名 Pulse Secure）。伺服器位址填 ndhu.twaren.net，帳號填完整信箱（xxx@gms.ndhu.edu.tw），密碼是信箱密碼。Windows 建議先移除舊版再手動安裝，Windows 7 以前不支援；Mac、iPhone、Android 都有設定說明。圖資處：03-890-6708。",u:"https://inc.ndhu.edu.tw/p/412-1009-15549.php?Lang=zh-tw",s:"https://inc.ndhu.edu.tw/p/405-1009-222384,c15549.php?Lang=zh-tw"},
+ {t:"電子學習履歷系統",c:"it",k:["電子學習履歷","e-portfolio","學習履歷","在學證明","查成績","銀行帳號"],a:"查成績、印在學證明、更新個人資料（如銀行帳號）都在這裡，用學校 e-mail 帳號登入。自 2026 年 2 月起，密碼必須每半年至少改一次，顯示「密碼逾期」就先改密碼。業管：教學卓越中心 03-8906594。",u:"https://sys.ndhu.edu.tw/CTE/Ed_StudP_WebSite/"},
+ /* ===== 資訊與網路 ===== */
+ {t:"學校信箱帳號、忘記密碼",c:"it",k:["信箱","email","gms","密碼","忘記密碼","帳號","登入不了"],a:"學生信箱是 學號@gms.ndhu.edu.tw，入學自動建立；新生、轉學生預設密碼是生日 YYYY.MM.DD（例如 2007.08.14）。改密碼或忘記密碼請到 gms.ndhu.edu.tw/passwd，會同步更改校務系統與 Office 365 的密碼。建議先設定備援電話，免得改完登不進去。",u:"https://gms.ndhu.edu.tw/",s:"https://gms.ndhu.edu.tw/passwd/"},
+ {t:"Office 365、Teams",c:"it",k:["office","o365","teams","word","onedrive","微軟"],a:"第一次使用要先開設 Office 365 帳號：xxx@o365.ndhu.edu.tw，密碼和 gms 信箱相同，開設後最久約一小時才能登入。Teams 上課要用 o365 帳號登入。聯繫：lic@ndhu.edu.tw，03-8906708。",u:"https://announce.ndhu.edu.tw/office365/enable.php"},
+ {t:"校園授權軟體下載",c:"it",k:["軟體","授權軟體","下載軟體","vpn","ssl vpn","防毒"],a:"在校內直接到下載頁，用學校 e-mail 帳密登入即可。在校外要先設定 SSL VPN 再下載。安裝序號會寄到你的學校信箱。",u:"https://inc.ndhu.edu.tw/p/405-1009-89524,c14823.php?Lang=zh-tw"},
+ {t:"校園無線網路",c:"it",k:["wifi","無線","網路","上網","802.1x","eduroam","連不上"],a:"連 ndhu（每次用網頁登入）或 ndhu802.1x（設定一次後自動連線），帳密都是學校 e-mail 的完整帳號（xxx@ndhu.edu.tw）和密碼。到其他學校可用 TANet Roaming 漫遊。諮詢服務電話：(03)890-6726。",u:"https://inc.ndhu.edu.tw/p/412-1009-201.php?Lang=zh-tw"},
+ {t:"宿舍網路申請與斷線報修",c:"it",k:["宿網","宿舍網路","斷線","ip","網路報修","網路很慢","網路壞"],a:"新學年要在宿舍內用學校網路申請宿網 IP，不能用手機網路申請。斷線或異常時，到總務處維修申請頁面點「宿舍網路斷線、異常報修」連結（限校內網路），或打網路故障報修電話 03-8906726。",u:"https://sys.ndhu.edu.tw/GA/GaApply/Login.aspx"},
+ /* ===== 宿舍生活 ===== */
+ {t:"宿舍申請（在校生下一學年）",c:"dorm",k:["宿舍","住宿","申請宿舍","床位","選宿","候補","保證金","抽宿舍"],a:"每學年由生活輔導組公告申請時程（近年約在 3 月），到「宿舍申請系統」用學校 e-mail 帳密登入、選宿。登錄前要確認本人郵局或銀行帳戶，並繳清住宿欠費。選到床位後要在期限內繳住宿保證金（每人 2,000 元）才取得資格。沒選到可參加「候補」，先選先得。住宿承辦：03-8906212、6213、6217。",u:"https://osa.ndhu.edu.tw/p/404-1005-254559.php?Lang=zh-tw",s:"https://sys.ndhu.edu.tw/SA/dorm/Login.aspx"},
+ {t:"大一新生宿舍",c:"dorm",k:["新生","大一","宿舍","住宿","迎曦","沁月","住宿費"],a:"學士班新生有保障住宿，但仍須在 8 月依「新生註冊須知」的期間，到宿舍申請系統完成「住宿申請」；不住也要完成「取消住宿」。大學部男生新生住迎曦莊、女生住沁月莊，都是四人冷氣套房。費用參考：住宿費每學期 9,500 元、宿網費 250 元、保證金 2,000 元（每學年一次），以當年度公告為準。",u:"https://rc135.ndhu.edu.tw/p/404-1159-102718.php?Lang=zh-tw",s:"https://sys.ndhu.edu.tw/SA/dorm/Login.aspx"},
+ {t:"寒假、暑假住宿",c:"dorm",k:["寒假","暑假","寒宿","暑宿","住宿","留宿"],a:"寒暑假住宿要另外申請、繳費，申請者須具備當學期住宿資格。流程是網路申請→繳費→憑收據入住。通常寒假約 12 月公告、暑假約 5 月公告，名額有限。",u:"https://osa.ndhu.edu.tw/p/406-1005-250692,r2343.php?Lang=zh-tw",s:"https://sys.ndhu.edu.tw/SA/Winter/login.aspx"},
+ {t:"校外租屋",c:"dorm",k:["租屋","外宿","租房","房東","校外住宿","賃居"],a:"先看學校「校外租屋網」，上面的房源都經過安全評核。看屋找人結伴，不要因為便宜租頂樓加蓋，訂金付出去很難退。找到房子後，開學一週內到「校內外住宿狀況調查系統」更新資料。賃居服務專線：03-890-6216、6228。",u:"https://rc135.ndhu.edu.tw/p/404-1159-102844.php?Lang=zh-tw",s:"https://sys.ndhu.edu.tw/SA/renthouse/index.aspx"},
+ {t:"校內吃飯、便利商店、洗衣",c:"dorm",k:["吃飯","餐廳","便利商店","全家","湖畔","多容館","集賢館","洗衣","宵夜","志學街"],a:"熟食餐廳主要在湖畔餐廳、集賢館、多容館；人社一館、管理學院等有輕食。集賢館、多容館有全家便利商店。後門外的志學街有很多店家。宿舍內有投幣式洗烘衣機。營業時間與優惠可查總務處「校園商場及特約商店」。",u:"https://dhsa.ndhu.edu.tw/p/412-1110-19435.php?Lang=zh-tw",s:"https://ga.ndhu.edu.tw/p/412-1006-1890.php?Lang=zh-tw"},
+ /* ===== 獎助學金與工讀 ===== */
+ {t:"兵役緩徵、儘後召集",c:"money",k:["兵役","緩徵","儘召","役男","當兵"],a:"每學期由生活輔導組公告開放網路登錄。新生、轉學生、復學生、延畢生等未服役者要申請緩徵；已服完役的後備軍人要申請儘後召集。承辦：03-8906225。",u:"https://announce.ndhu.edu.tw/mail_display.php?timestamp=1753835239",s:"https://sys.ndhu.edu.tw/sa/military/login.aspx"},
+ {t:"就學貸款",c:"money",k:["就學貸款","就貸","貸款","對保","臺灣銀行","台灣銀行"],a:"流程：在臺銀學雜費入口網列印註冊繳費單→到臺銀就學貸款入口網登錄→到臺銀臨櫃或線上對保→在學校就貸系統上傳資料（期限依每學期公告）。有申請學雜費減免的人，要用減免後的應繳金額辦理。",u:"https://osa.ndhu.edu.tw/p/404-1005-252932.php?Lang=zh-tw",s:"https://rb005.ndhu.edu.tw/p/404-1005-222856.php"},
+ {t:"學雜費減免",c:"money",k:["學雜費減免","減免","低收","中低收","身障","原住民"],a:"舊生要在前一學期的公告時間內辦理，生活輔導組通常在每年 5 月、12 月公告；新生依新生入學通知辦理。承辦：03-8906218。",u:"https://web.ndhu.edu.tw/Articles/Read/File/144"},
+ {t:"獎助學金",c:"money",k:["獎學金","助學金","清寒","補助"],a:"校外與基金會的獎助學金，公告在校園公告系統的「工讀與獎學金」類別，以及生活輔導組的獎助學金資訊網頁，申請方式依各公告。承辦：(03)890-6219。外籍生的東華獎學金請看國際處網頁。",u:"https://rb005.ndhu.edu.tw/p/403-1005-402.php",s:"https://announce.ndhu.edu.tw/mail_page.php?sort=6"},
+ {t:"急難救助",c:"money",k:["急難","救助","變故","車禍","意外","經濟困難"],a:"學務處生活輔導組有「急難救助金」等可申請；家中遭逢變故或發生意外時可洽生活輔導組了解資格與文件。",u:"https://osa.ndhu.edu.tw/p/412-1005-489.php"},
+ {t:"校內工讀",c:"money",k:["工讀","打工","工讀金","時薪","助理"],a:"各單位的工讀需求公告在校園公告系統的「工讀與獎學金」類別。工讀金依勞動部當年度的基本工資標準支給。開始工讀前，工讀單位要和你簽勞動契約，並辦理勞健保加保。",u:"https://osa.ndhu.edu.tw/p/406-1005-192785,r5741.php?Lang=zh-TW",s:"https://announce.ndhu.edu.tw/mail_page.php?sort=6"},
+ /* ===== 身心健康 ===== */
+ {t:"學生團體保險理賠",c:"health",k:["團保","保險","理賠","住院","受傷","骨折","醫療費"],a:"學生團保費和註冊費一起繳。受傷或住院後，請在一個月內提出（療程未結束，最長可延到兩年）。準備診斷證明書、醫療收據、存摺封面影本（骨折要附 X 光片），到生活輔導組辦理。團保專線：(03)890-6222。",u:"https://osa.ndhu.edu.tw/p/406-1005-246311,r2343.php?Lang=zh-tw"},
+ {t:"健康中心、看病",c:"health",k:["健康中心","看病","生病","醫院","擦藥","輪椅","拐杖","健檢"],a:"健康中心在學生活動中心一樓 C103 室，週一至週五 8:00–17:00，中午照常開放。可處理外傷、提供就醫指導，並出借急救箱、拐杖、輪椅。到特約醫療院所看診，帶健保卡和學生證有掛號優惠。衛生保健組：03-890-6252。",u:"https://rb005.ndhu.edu.tw/p/404-1005-8215.php"},
+ {t:"心理諮商預約",c:"health",k:["諮商","心理","壓力","焦慮","憂鬱","情緒","輔導","失眠"],a:"心理諮商輔導中心在學生活動中心西側 2 樓，可用電話、e-mail 或親自預約，初談約 20～30 分鐘。櫃臺：03-8906896。學期間週一至週五 8:00–12:00、13:30–17:00，週一至週四夜間 17:00–21:00。緊急狀況請打校安專線 24H：03-890-6995。",u:"https://pcc1.ndhu.edu.tw/"},
+ /* ===== 交通與校園設施 ===== */
+ {t:"往返花蓮市區、火車站",c:"traffic",k:["公車","客運","301","火車站","市區","交通","計程車","志學","1121","1128"],a:"太魯閣客運 301（花蓮火車站–東華，兩段票）和花蓮客運 1121、1128 都會進校。也可以搭台鐵到志學站，但走到宿舍區要 30～40 分鐘。計程車到市區約 20 分鐘，持學生證搭特約計程車有優惠。班次與票價以客運公告為準。",u:"https://www.ndhu.edu.tw/m/405-1000-51604,c10768.php?Lang=zh-tw"},
+ {t:"汽機車、腳踏車車證",c:"traffic",k:["車證","停車證","通行證","機車","汽車","腳踏車","識別證","停車"],a:"每學年都要在「校園車輛管理系統」用學校 e-mail 帳號線上申請（近年約 8 月起開放）。機車、腳踏車免費，汽車每學年 400 元。初次領證要完成學務處交通安全宣導課程並通過測驗；大一新生另需上傳家長同意書。錯過線上申請期間，可在 10 月起帶證件到行政大樓 107 室事務組臨櫃辦。",u:"https://announce.ndhu.edu.tw/mail_display.php?timestamp=1753839009",s:"https://web.ndhu.edu.tw/GA/TSVMS/VPass/Login.aspx"},
+ {t:"校內騎機車規定",c:"traffic",k:["騎車","機車路線","內環","外環","重機","訪客機車"],a:"校內機車只能走外環道和指定路線，教學區禁止騎機車；重型機車比照一般機車，也要申請車證。訪客機車不能入校，要停在志學門或大學門的訪客停車場。事務組承辦：03-8906237。",u:"https://ga.ndhu.edu.tw/p/406-1006-197217,r5461.php?Lang=zh-tw"},
+ {t:"宿舍、校園設施報修",c:"traffic",k:["報修","壞了","維修","冷氣","漏水","燈","門","設施"],a:"校內設施損壞請用總務處「線上報修系統」（學校 e-mail 登入；教學設備與網路另有管道），可在維修進度查詢系統追蹤，或打 (03)890-6379 詢問。",u:"https://sys.ndhu.edu.tw/GA/GaApply/login.aspx",s:"https://sys.ndhu.edu.tw/GA/GaSearch/"},
+ {t:"郵件、包裹",c:"traffic",k:["包裹","郵件","收發室","寄件","掛號","快遞"],a:"寄到學校的地址：974301 花蓮縣壽豐鄉大學路二段1號。郵件包裹可在「包裹郵件查詢系統」查詢，上班時間攜帶學生證到行政大樓 122 室收發室領取。收發室：(03)890-6354。",u:"https://web.ndhu.edu.tw/ga/mailquery/Default.aspx"},
+ {t:"東西掉了（遺失物）",c:"traffic",k:["遺失","掉了","失物","撿到","不見","招領"],a:"校園拾獲物多交給駐衛警，可查總務處「校園遺失物公告」，帶證件到大學門駐衛警室領取。也可以到學務處生活輔導組登記協尋。在圖書館掉的東西，到圖書館一樓服務檯認領。",u:"https://ga.ndhu.edu.tw/p/412-1006-19265.php?Lang=zh-tw"},
+ {t:"游泳池、體育館",c:"traffic",k:["游泳","游泳池","體育館","健身","重訓","運動"],a:"游泳池用悠遊卡付費入場、要帶毛巾，開放時段分上下學期與寒暑假，以體育中心公告為準。體育館等運動場館開放時間依運動場館管理辦法與體育中心公告。",u:"https://rc041.ndhu.edu.tw/"},
+ /* ===== 社團與活動 ===== */
+ {t:"社團、場地與器材借用",c:"club",k:["社團","社辦","場地","借用","器材","活動","學生會","借教室"],a:"社團事務、學生自治會、器材借用由學務處課外活動組負責。教室、講堂等場地與物品借用由總務處事務組受理：場地借用 03-8906333、借用檔期 03-8906316。",u:"https://rb005.ndhu.edu.tw/p/412-1005-3040.php",s:"https://ga.ndhu.edu.tw/p/412-1006-1890.php?Lang=zh-tw"},
+ {t:"成立新社團",c:"club",k:["成立社團","新社團","創社","社團登記"],a:"要邀集 20 人以上發起簽名、聘請輔導老師，在每學年開學後公告期限內到課外活動組辦理申請登記，並附社團組織章程草案。經學生社團評議委員會審查通過後成為預備性社團，評鑑合格後下學年才轉為正式社團。",u:"https://rb005.ndhu.edu.tw/p/412-1005-3040.php"},
+ /* ===== 實習與就業 ===== */
+ {t:"職涯諮詢、履歷健檢、實習",c:"career",k:["職涯","履歷","面試","實習","找工作","就業","徵才","ucan"],a:"學務處畢業生及校友服務組提供職涯諮詢、履歷健檢、企業說明會與校園徵才，地點在學生活動中心 1 樓 C106 室，電話 03-8906284。實習資訊在「校外專業實習專區」；UCAN 職能診斷由校務研究辦公室負責（03-890-6945）。",u:"https://oci.ndhu.edu.tw/",s:"https://rb005.ndhu.edu.tw/"},
+ /* ===== 交換與國際 ===== */
+ {t:"出國交換",c:"intl",k:["交換","出國","交換生","海外","留學","姊妹校"],a:"國際處每年辦甄選，以近年為例約兩次。資格：在學學位生（碩專班等除外）、出國時為大二以上、成績 GPA 達 2.5、符合對方學校要求。在交換學生線上申請系統報名，需成績單、家長同意書、讀書計畫、語言證明等。免費交換生在東華繳學雜費後，不用繳對方學費。全球移動組：03-890-5119、5173。",u:"https://oia.ndhu.edu.tw/p/412-1027-21499.php?Lang=zh-tw"},
+ {t:"國內交換、跨校修輔系雙主修",c:"intl",k:["國內交換","臺灣國立大學系統","跨校","交換一學期"],a:"國內交換：學士班修讀二學期以上、研究所一學期以上可申請，以一次為限，每年依註冊組公告辦理。臺灣國立大學系統的跨校輔系、雙主修，限修業滿兩學期的學士班學生，每年約 5 月受理。",u:"https://aa.ndhu.edu.tw/p/406-1004-254541,r1064.php",s:"https://aa.ndhu.edu.tw/p/406-1004-256768,r1064.php"}
+];
+const LINKS=[
+ ["校務行事曆","開學、選課、停修、考試、放假日期","https://sys.ndhu.edu.tw/AA/calendar/"],
+ ["校園公告系統","各單位公告、工讀與獎學金","https://announce.ndhu.edu.tw/"],
+ ["網路選課系統","預排、選課、加簽碼、停修碼","https://sys.ndhu.edu.tw/AA/CLASS/subjselect/"],
+ ["電子學習履歷","查成績、印在學證明","https://sys.ndhu.edu.tw/CTE/Ed_StudP_WebSite/"],
+ ["東華e學苑","課程教材與作業（校外要先連 VPN）","https://elearn4.ndhu.edu.tw/moodle/"],
+ ["SSL VPN 設定","校外連回校園網路","https://inc.ndhu.edu.tw/p/412-1009-15549.php?Lang=zh-tw"],
+ ["學雜費專區","繳費單下載與繳費資訊","https://rb033.ndhu.edu.tw/"],
+ ["學期註冊摘錄","本學期註冊須知","https://aa.ndhu.edu.tw/p/406-1004-257903,r1064.php"],
+ ["獎學金資訊","生活輔導組獎助學金公告","https://rb005.ndhu.edu.tw/p/403-1005-402.php"],
+ ["學生宿舍","宿舍介紹與申請說明","https://ndhufreshman.ndhu.edu.tw/p/404-1159-100952.php?Lang=zh-tw"],
+ ["東華 i 溝通平台","向學校反映意見","https://web.ndhu.edu.tw/SCR/pprz/Login.aspx"],
+ ["平安系統","災害時回報平安","https://web.ndhu.edu.tw/SA/GeoApp/"],
+ ["NDHU-GPT","學校提供的 AI 工具","https://web.ndhu.edu.tw/INC/gpt-ui/login?returnUrl=/"],
+ ["GMS 信箱說明","學校信箱帳號與密碼","https://gms.ndhu.edu.tw/"],
+ ["啟用 Office 365","開設 o365 帳號","https://announce.ndhu.edu.tw/office365/enable.php"],
+ ["圖書資源","館藏查詢與圖書館服務","https://lib.ndhu.edu.tw/"],
+ ["東華法規","校內各項法規","https://web.ndhu.edu.tw/articles"],
+ ["校園導覽","校園地圖與建築","https://www.ndhu.edu.tw/p/406-1000-47512,r4958.php?Lang=zh-tw"],
+ ["在校生專區","學校首頁的在校生入口","https://www.ndhu.edu.tw/p/412-1000-8827.php?Lang=zh-tw"]
+];
+const CATS=[["study","選課與學業",[["aa","註冊組"],["aa","課務組"]]],["dorm","宿舍生活",[["osa","生活輔導組"],["ga","營繕組"],["lic","資訊服務"]]],["money","獎助學金與工讀",[["osa","生活輔導組"],["ga","出納組"]]],["traffic","交通與校園設施",[["ga","事務組"],["ga","營繕組"]]],["club","社團與活動",[["osa","課外活動組"]]],["it","資訊與網路",[["lic","資訊服務"]]],["career","實習與就業",[["osa","畢業生及校友服務組"]]],["intl","交換與國際",[["oia","全球移動組"]]],["health","身心健康",[["pcc","心理諮商組、預防推廣組"],["osa","衛生保健組"]]],["other","其他",[]]];
+const catOf=k=>CATS.find(c=>c[0]===k)||CATS[CATS.length-1];
+const catName=k=>catOf(k)[1];
+const offOf=k=>OFFICES.find(o=>o.k===k);
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const ago=t=>{const d=(Date.now()-t)/1000;if(d<60)return"剛剛";if(d<3600)return Math.floor(d/60)+" 分鐘前";if(d<86400)return Math.floor(d/3600)+" 小時前";if(d<86400*30)return Math.floor(d/86400)+" 天前";const x=new Date(t);return x.getFullYear()+"/"+(x.getMonth()+1)+"/"+x.getDate()};
+const nid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const words=t=>t.toLowerCase().split(/\s+/).filter(Boolean);
+let db=null,user=null,me=null,admin=false,ai=null,loaded=false;
+let Q=[],cat="all",status="search",term="",view="home",openId=null,unsubA=null,A=[],names={},aiState=null,hiOff=null;
+
+async function loadNames(ids){ids=[...new Set(ids.filter(i=>i&&i!=="sample"&&!(i in names)))];if(!ids.length||!user)return;try{const ps=await user.profiles(ids);for(const i of ids)names[i]=(ps[i]&&ps[i].name)||"同學"}catch(e){}}
+const who=x=>x.ai?"AI 助理":x.authorId==="sample"?"範例":x.anon?"匿名同學":(names[x.authorId]||"同學");
+const itemHTML=q=>`<button class="item" data-q="${esc(q.id)}"><div class="cnt ${q.status==="solved"?"ok":""}"><b>${Number(q.answerCount)||0}</b>${q.status==="solved"?"已解決":"回答"}</div>
+  <div><h3>${esc(q.title)}</h3><div class="meta"><span class="tag">${esc(catName(q.cat))}</span><span>${esc(who(q))}</span><span>${ago(q.createdAt)}</span></div></div></button>`;
+const matchQ=(q,t)=>{const h=(q.title+" "+(q.body||"")).toLowerCase();return words(t).every(w=>h.includes(w))};
+const offText=(o,g)=>(o.n+" "+g.n+" "+g.t+" "+g.c.join(" ")).toLowerCase();
+const matchKB=(text,n=3)=>{const t=String(text||"").toLowerCase();return KB.map(e=>[e.k.filter(w=>t.includes(w.toLowerCase())).length,e]).filter(x=>x[0]>0).sort((a,b)=>b[0]-a[0]).slice(0,n).map(x=>x[1])};
+const linkify=s=>esc(s).replace(/https:\/\/[^\s<>"'）)」，。、]+/g,u=>`<a href="${u}" target="_blank" rel="noopener">${u}</a>`);
+const kbHTML=(e,open)=>`<details class="kb"${open?" open":""}><summary>${esc(e.t)}</summary><p>${esc(e.a)}</p><p class="muted"><a href="${esc(e.u)}" target="_blank" rel="noopener">官方網頁 ↗</a>${e.s?` ・ <a href="${esc(e.s)}" target="_blank" rel="noopener">相關系統 ↗</a>`:""}</p></details>`;
+function relLinks(k){return catOf(k)[2].map(([ok,gn])=>`<a href="#o-${ok}">${esc(offOf(ok).n)}・${esc(gn)}</a>`).join("、")}
+
+/* ---- 首頁 ---- */
+$("#links").innerHTML=LINKS.map(([n,d,u])=>`<a href="${esc(u)}" target="_blank" rel="noopener"><b>${esc(n)} ↗</b><span>${esc(d)}</span></a>`).join("");
+function renderHome(){
+  $("#topics").innerHTML=CATS.filter(c=>c[2].length).map(([k,n,r])=>{return`<div class="topic"><h3>${n}</h3>
+   <div class="muted">負責：${r.map(([ok,gn])=>esc(gn)).join("、")}</div><div class="acts"><a href="#o-${r[0][0]}">聯絡處室</a></div></div>`}).join("");
+  homeSearch();
+}
+function homeSearch(){const t=$("#hq").value.trim();const r=$("#hres");if(!t){r.classList.remove("on");return}r.classList.add("on");
+  const qs=Q.filter(q=>matchQ(q,t)).slice(0,6);
+  const os=[];for(const o of OFFICES)for(const g of o.g)if(words(t).every(w=>offText(o,g).includes(w)))os.push([o,g]);
+  const ks=matchKB(t,4);const ls=LINKS.filter(([n,d])=>words(t).some(w=>(n+d).toLowerCase().includes(w))).slice(0,3);
+  $("#hresK").innerHTML=(ks.length?ks.map(e=>kbHTML(e)).join(""):"")+(ls.length?ls.map(([n,d,u])=>`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(n)} ↗<br><span class="muted">${esc(d)}</span></a>`).join(""):"")||'<p class="muted">官網資料裡沒有找到相關說明。</p>';
+  $("#hresQ").innerHTML=qs.length?qs.map(q=>`<a href="#q-${esc(q.id)}">${q.status==="solved"?"✓ ":""}${esc(q.title)}</a>`).join(""):'<p class="muted">沒有相關問題。<a href="#qa" data-ask>直接提問</a></p>';
+  $("#hresO").innerHTML=os.length?os.slice(0,6).map(([o,g])=>`<a href="#o-${o.k}">${esc(o.n)}・${esc(g.n)}<br><span class="muted">${esc(g.t)}</span></a>`).join(""):'<p class="muted">沒有相符的處室，試試其他關鍵字，或到「處室資訊」瀏覽。</p>';}
+$("#hq").addEventListener("input",homeSearch);
+
+/* ---- 問答列表 ---- */
+function renderList(){
+  const el=$("#list");
+  if(!loaded){el.innerHTML='<div class="empty">正在載入…</div>';return}
+  if(!db){const ks=term?matchKB(term,3):[];el.innerHTML=(ks.length?`<div class="kbbox"><h3>官網辦事指南</h3>${ks.map((e,i)=>kbHTML(e,i===0)).join("")}</div>`:"")+'<div class="empty">同學問答與 AI 回覆需要在 Claude 上開啟本站才能使用；官網辦事指南、處室資訊與常用系統都能正常查詢。</div>';return}
+  if(status==="mine"){const L=Q.filter(q=>me&&q.authorId===me).sort((a,b)=>b.createdAt-a.createdAt);
+    el.innerHTML=L.length?L.map(itemHTML).join(""):'<div class="empty">你還沒有提問過。</div>';return}
+  if(!term){el.innerHTML='<div class="empty">輸入關鍵字，就會列出同學問過的相關問題。<br>找不到答案？直接按「我要提問」，AI 助理會馬上回覆。</div>';return}
+  const ks=matchKB(term,2);
+  const L=Q.filter(q=>matchQ(q,term)).sort((a,b)=>(b.status==="solved")-(a.status==="solved")||b.createdAt-a.createdAt).slice(0,20);
+  el.innerHTML=(ks.length?`<div class="kbbox"><h3>官網辦事指南</h3>${ks.map((e,i)=>kbHTML(e,i===0)).join("")}</div>`:"")+(L.length?L.map(itemHTML).join(""):'<div class="empty">沒有同學問過相關問題，換個關鍵字，或直接提問吧。</div>');
+}
+$("#q").addEventListener("input",e=>{term=e.target.value.trim();if(status!=="search"){status="search";for(const x of $("#tabs").querySelectorAll("[data-s]"))x.setAttribute("aria-pressed",x.dataset.s==="search")}renderList()});
+$("#tabs").addEventListener("click",e=>{const b=e.target.closest("[data-s]");if(!b)return;status=b.dataset.s;for(const x of $("#tabs").querySelectorAll("[data-s]"))x.setAttribute("aria-pressed",x===b);renderList()});
+document.addEventListener("click",e=>{if(e.target.closest("[data-vpn]")){e.preventDefault();$("#oq").value="vpn";location.hash="offices";setTimeout(renderOffices,0);return}const b=e.target.closest("[data-q]");if(b){location.hash="q-"+b.dataset.q;return}
+  const a=e.target.closest("[data-ask]");if(a){e.preventDefault();openAsk()}});
+
+/* ---- 問題詳情 ---- */
+const canMod=x=>admin||(me&&x.authorId===me);
+function renderDetail(){
+  const q=Q.find(x=>x.id===openId);const el=$("#detail");
+  if(!q){el.innerHTML=`<button class="back" data-back>← 回到問答列表</button><div class="empty" style="margin-top:16px">${loaded?"找不到這個問題，可能已被刪除。":"正在載入…"}</div>`;return}
+  const best=q.bestAnswer,hasAi=A.some(a=>a.ai),busy=aiState&&aiState.qid===q.id;
+  const as=[...A].sort((a,b)=>(b.id===best)-(a.id===best)||(b.votes||[]).length-(a.votes||[]).length||a.createdAt-b.createdAt);
+  const rl=relLinks(q.cat);
+  el.innerHTML=`<button class="back" data-back>← 回到問答列表</button>
+  <article class="qcard"><div class="meta"><span class="tag">${esc(catName(q.cat))}</span><span>${esc(who(q))}</span><span>${ago(q.createdAt)}</span>${q.status==="solved"?'<span class="stamp">已解決</span>':""}</div>
+  <h2>${esc(q.title)}</h2><div class="body">${esc(q.body||"（沒有補充說明）")}</div>
+  ${canMod(q)?`<div class="acts"><button data-del-q>刪除問題</button></div>`:""}</article>
+  ${rl?`<div class="rel">相關處室：${rl}</div>`:""}
+  ${(()=>{const ks=matchKB(q.title+" "+(q.body||""),2);return ks.length?`<div class="kbbox"><h3>官網相關說明</h3>${ks.map((e,i)=>kbHTML(e,i===0)).join("")}</div>`:""})()}
+  ${busy?(aiState.err?`<p class="muted">${esc(aiState.err)}</p>`:`<div class="ans ai"><div class="meta" style="margin-bottom:6px"><b style="color:var(--ink)">AI 助理</b><span>自動回覆中…</span></div><div class="body" id="aiTxt">${esc(aiState.text||"思考中…")}</div></div>`):""}
+  ${ai&&!hasAi&&!(busy&&!aiState.err)?`<div class="aibox"><span>這題還沒有 AI 回覆，要讓 AI 助理先給個初步方向嗎？</span><button data-ai>請 AI 助理回答</button></div>`:""}
+  <h3 style="font-size:20px;margin-bottom:12px">${A.length} 則回答</h3>
+  ${as.map(a=>{const v=a.votes||[];const mine=me&&v.includes(me);return`<div class="ans ${a.id===best?"best":""} ${a.ai?"ai":""}">
+    <div class="meta" style="margin-bottom:6px"><b style="color:var(--ink)">${esc(who(a))}</b><span>${ago(a.createdAt)}</span>${a.id===best?'<span class="stamp">最佳解答</span>':""}</div>
+    <div class="body">${linkify(a.body)}</div>
+    ${a.ai?'<p class="muted" style="margin:8px 0 0">AI 回答僅供參考，規定與日期請以學校公告及承辦單位為準。</p>':""}
+    <div class="acts"><button data-vote="${esc(a.id)}" aria-pressed="${!!mine}">${mine?"已覺得有用":"有用"} · ${v.length}</button>
+    ${canMod(q)&&a.id!==best?`<button data-best="${esc(a.id)}">選為最佳解答</button>`:""}
+    ${canMod(a)?`<button data-del-a="${esc(a.id)}">刪除</button>`:""}</div></div>`}).join("")||(busy?"":'<div class="empty">還沒有回答。知道答案的話，幫忙回一下吧！</div>')}
+  ${db?`<form class="reply" id="reply"><label for="rBody" style="font-weight:700">你的回答</label><textarea id="rBody" maxlength="3000" placeholder="分享你的經驗或做法；若有官方公告，附上網址更好"></textarea>
+  <div class="row" style="justify-content:space-between"><label class="row"><input type="checkbox" id="rAnon" style="width:22px;height:22px"> 匿名回答</label><button class="pri" type="submit">送出回答</button></div><div class="err" id="rErr"></div></form>`:'<p class="muted">登入 Claude 後即可回答。</p>'}`;
+}
+$("#detail").addEventListener("click",async e=>{
+  const t=e.target.closest("button");if(!t)return;const q=Q.find(x=>x.id===openId);
+  if(t.hasAttribute("data-back")){location.hash="qa";return}
+  try{
+  if(t.dataset.vote){if(!me)return;const a=A.find(x=>x.id===t.dataset.vote);const v=new Set(a.votes||[]);v.has(me)?v.delete(me):v.add(me);t.disabled=true;await db.doc("answers/"+a.id).update({votes:[...v]})}
+  if(t.dataset.best){await db.doc("questions/"+q.id).update({bestAnswer:t.dataset.best,status:"solved"})}
+  if(t.dataset.delA){if(t.dataset.sure!=="1"){t.dataset.sure="1";t.textContent="再按一次確認刪除";return}
+    await db.doc("answers/"+t.dataset.delA).delete();await db.doc("questions/"+q.id).update({answerCount:Math.max(0,A.length-1),...(q.bestAnswer===t.dataset.delA?{bestAnswer:null,status:"open"}:{})})}
+  if(t.hasAttribute("data-del-q")){if(t.dataset.sure!=="1"){t.dataset.sure="1";t.textContent="再按一次確認刪除";return}
+    for(const a of A)await db.doc("answers/"+a.id).delete();await db.doc("questions/"+q.id).delete();location.hash="qa"}
+  if(t.hasAttribute("data-ai"))await askAI(q);
+  }catch(err){t.textContent="操作失敗，請稍後再試"}
+});
+$("#detail").addEventListener("submit",async e=>{if(e.target.id!=="reply")return;e.preventDefault();const body=$("#rBody").value.trim();if(body.length<2){$("#rErr").textContent="請先寫下回答內容。";return}
+  const q=Q.find(x=>x.id===openId);try{await db.doc("answers/"+nid()).set({qid:q.id,body,anon:$("#rAnon").checked,authorId:me,ai:false,createdAt:Date.now(),votes:[]});await db.doc("questions/"+q.id).update({answerCount:A.length+1})}catch(err){$("#rErr").textContent="送出失敗："+(err&&err.message||"可能沒有回答權限")}});
+
+/* ---- 處室資訊 ---- */
+function renderOffices(){
+  const t=$("#oq").value.trim();
+  const G=t?KB.filter(e=>words(t).every(w=>(e.t+e.a+e.k.join(" ")).toLowerCase().includes(w))):KB;
+  $("#guides").innerHTML=G.length?`<p class="muted" style="margin:0 0 10px">${t?"找到 "+G.length+" 項":"共 "+G.length+" 項"}</p>`+CATS.map(([k,n])=>{const g=G.filter(e=>e.c===k);return g.length?`<h3 style="font-size:18px;margin:16px 0 8px">${n}</h3>`+g.map(e=>kbHTML(e)).join(""):""}).join(""):'<p class="muted">沒有相符的辦事指南。</p>';
+  const L=OFFICES.map(o=>({o,g:t?o.g.filter(g=>words(t).every(w=>offText(o,g).includes(w))||words(t).every(w=>(o.n+o.d).toLowerCase().includes(w))):o.g})).filter(x=>x.g.length);
+  $("#olist").innerHTML=L.length?L.map(({o,g})=>`<article class="off ${hiOff===o.k?"hi":""}" id="off-${o.k}"><header><h2>${esc(o.n)}</h2><a href="${esc(o.url)}" target="_blank" rel="noopener">官網 ↗</a></header>
+    <p style="margin:6px 0 0">${esc(o.d)}</p>${o.info.length?`<div class="info">${o.info.map(i=>`<span>${esc(i)}</span>`).join("")}</div>`:""}
+    <div class="grps">${g.map(x=>`<div class="grp"><h3>${esc(x.n)}</h3><p>${esc(x.t)}</p>${x.c.length?`<div class="c">${x.c.map(c=>`<span>${esc(c)}</span>`).join("")}</div>`:""}<div class="c"><a href="${esc(x.u)}" target="_blank" rel="noopener">${esc(x.ul||"單位網頁")} ↗</a></div></div>`).join("")}</div></article>`).join("")
+    :'<div class="empty">找不到相符的處室。可以到「校園問答」直接問，AI 助理會幫你判斷該找哪個單位。</div>';
+}
+$("#oq").addEventListener("input",renderOffices);
+
+/* ---- 路由 ---- */
+function render(){if(view==="home")renderHome();else if(view==="qa")renderList();else if(view==="q")renderDetail();else renderOffices()}
+function show(){
+  const h=location.hash.slice(1);let id=null;hiOff=null;
+  if(/^q-[a-z0-9]+$/.test(h)){view="q";id=h.slice(2)}else if(h==="qa")view="qa";else if(h==="offices")view="offices";else if(/^o-[a-z]+$/.test(h)){view="offices";hiOff=h.slice(2);$("#oq").value=""}else view="home";
+  if(id!==openId){openId=id;if(unsubA){unsubA();unsubA=null}A=[];
+    if(id&&db)unsubA=db.collection("answers").where("qid","==",id).onSnapshot(s=>{A=s.docs.map(d=>({id:d.id,...d.data()}));renderDetail();loadNames(A.map(a=>a.authorId)).then(()=>view==="q"&&renderDetail())},()=>{})}
+  const v=view==="q"?"q":view;for(const x of document.querySelectorAll(".view"))x.classList.toggle("on",x.id==="v-"+v);
+  for(const a of document.querySelectorAll("[data-nav]"))a.toggleAttribute("aria-current",a.dataset.nav===(view==="q"?"qa":view)),a.hasAttribute("aria-current")&&a.setAttribute("aria-current","page");
+  render();
+  if(hiOff){const c=document.getElementById("off-"+hiOff);if(c)c.scrollIntoView({block:"start"})}else window.scrollTo(0,0);
+}
+addEventListener("hashchange",show);
+
+/* ---- 提問 ---- */
+const dlg=$("#dlg");
+$("#fCat").innerHTML=CATS.map(([k,v])=>`<option value="${k}">${v}</option>`).join("");
+function openAsk(){$("#fErr").textContent=db?"":"需要登入 Claude 才能提問。";$("#fTitle").value=$("#hq").value||$("#q").value;if(cat!=="all")$("#fCat").value=cat;dlg.classList.add("on");$("#fTitle").focus();similar()}
+$("#cancel").onclick=()=>dlg.classList.remove("on");
+dlg.addEventListener("keydown",e=>{if(e.key==="Escape")dlg.classList.remove("on")});
+function bigrams(s){s=s.toLowerCase().replace(/[\s\p{P}]/gu,"");const o=new Set();for(let i=0;i<s.length-1;i++)o.add(s.slice(i,i+2));return o}
+function similar(){const b=bigrams($("#fTitle").value);const el=$("#sim");if(b.size<2){el.style.display="none";return}
+  const ks=matchKB($("#fTitle").value,2);
+  const r=Q.map(q=>{const c=bigrams(q.title);let n=0;for(const x of b)if(c.has(x))n++;return[n/b.size,q]}).filter(x=>x[0]>=.3).sort((a,b)=>b[0]-a[0]).slice(0,3);
+  if(!r.length&&!ks.length){el.style.display="none";return}
+  el.style.display="block";el.innerHTML=(ks.length?"<b>官網上的相關說明：</b>"+ks.map(e=>kbHTML(e)).join(""):"")+(r.length?"<b>這些問題可能已經有人問過：</b>"+r.map(([,q])=>`<a href="#q-${esc(q.id)}" data-close>${q.status==="solved"?"✓ ":""}${esc(q.title)}</a>`).join(""):"")}
+$("#fTitle").addEventListener("input",similar);
+$("#sim").addEventListener("click",e=>{if(e.target.closest("[data-close]"))dlg.classList.remove("on")});
+$("#form").addEventListener("submit",async e=>{e.preventDefault();if(!db){$("#fErr").textContent="需要登入 Claude 才能提問。";return}
+  const title=$("#fTitle").value.trim();if(title.length<5){$("#fErr").textContent="標題至少 5 個字，說清楚一點比較容易得到回答。";return}
+  const id=nid();const d={title,body:$("#fBody").value.trim(),cat:$("#fCat").value,anon:$("#fAnon").checked,authorId:me,createdAt:Date.now(),status:"open",bestAnswer:null,answerCount:0};
+  try{await db.doc("questions/"+id).set(d);dlg.classList.remove("on");$("#form").reset();$("#q").value=$("#hq").value="";term="";location.hash="q-"+id;askAI({id,...d})}catch(err){$("#fErr").textContent="送出失敗："+(err&&err.message||"可能沒有發文權限")}});
+
+/* ---- AI 自動回覆 ---- */
+function directory(){return OFFICES.map(o=>`【${o.n}】${o.d}${o.info.length?"（"+o.info.join("；")+"）":""} 官網 ${o.url}\n`+o.g.map(g=>`  - ${g.n}：${g.t}${g.c.length?"；"+g.c.join("；"):""}；網頁 ${g.u}`).join("\n")).join("\n")}
+async function askAI(q){
+  if(!ai||(aiState&&aiState.qid===q.id&&!aiState.err))return;
+  aiState={qid:q.id,text:""};if(openId===q.id)renderDetail();
+  const solved=Q.filter(x=>x.status==="solved"&&x.id!==q.id).slice(0,15).map(x=>"- "+x.title).join("\n");
+  const kbText=KB.map(e=>`【${e.t}】${e.a} 官方網頁：${e.u}${e.s?" 系統："+e.s:""}`).join("\n");
+  const prompt=`你是國立東華大學學生問答平台的 AI 助理。請只根據下方「官網資料」「處室資料」「已解決問題」回答學生，用繁體中文。
+回答格式（務必精簡，不含網址在 120 字以內）：
+第 1 行：一句話直接回答。
+接著最多 3 行步驟或重點，每行以「・」開頭。
+最後一行：「官方資料：」後面接 1～2 個網址，只能用資料裡出現的網址。
+規則：
+- 不要開場白、不要客套、不要重複問題。
+- 資料沒有寫的電話、日期、金額、規定一律不要編；找不到答案時第 1 行寫「官網資料中沒有找到明確答案」，再指出最可能負責的單位和它的電話或網頁。
+- 涉及日期、金額時，加一句「以最新公告為準」。
+- 身心困擾提到心理諮商輔導中心；緊急安全提供校安專線 24H 03-890-6995，危急撥 119/110。
+
+官網資料（2026 年 12 月整理）：
+${kbText}
+
+處室資料：
+${directory()}
+常用系統：
+${LINKS.map(([n,d,u])=>`${n}（${d}）：${u}`).join("\n")}
+學校總機：03-890-3000
+
+已解決問題：
+${solved||"（暫無）"}
+
+學生問題（分類：${catName(q.cat)}）
+標題：${q.title}
+說明：${q.body||"（無）"}`;
+  try{
+    const r=await ai(prompt,{cache:false,modelTier:"quick",onText:({text})=>{aiState.text=text;const x=$("#aiTxt");if(x)x.textContent=text}});
+    await db.doc("answers/"+nid()).set({qid:q.id,body:r.text,anon:false,authorId:me,ai:true,createdAt:Date.now(),votes:[]});
+    const cur=Q.find(x=>x.id===q.id);await db.doc("questions/"+q.id).update({answerCount:(Number(cur&&cur.answerCount)||0)+1});
+    aiState=null;if(openId===q.id)renderDetail();
+  }catch(err){aiState={qid:q.id,err:err&&err.code==="rate_limited"?"AI 助理現在太忙，請稍後再按下方按鈕重試。":err&&err.code==="not_granted"?"AI 自動回覆需要你同意使用 Claude，可按下方按鈕重試。":"AI 助理暫時無法回覆，可稍後按下方按鈕重試。"};if(openId===q.id)renderDetail()}
+}
+
+/* ---- 啟動 ---- */
+show();
+(async()=>{
+  const timer=setTimeout(()=>{if(!loaded){loaded=true;render()}},10000);
+  if(typeof claude==="undefined"){clearTimeout(timer);loaded=true;render();return}
+  [db,user,ai]=await Promise.all([claude.use("db"),claude.use("user"),claude.use("sample")]);
+  if(user){try{me=await user.id();admin=!!(await user.canEdit())}catch(e){}}
+  if(!db){clearTimeout(timer);loaded=true;render();return}
+  db.collection("questions").onSnapshot(s=>{clearTimeout(timer);loaded=true;Q=s.docs.map(d=>({id:d.id,...d.data()}));render();loadNames(Q.map(q=>q.authorId)).then(render)},
+    ()=>{clearTimeout(timer);loaded=true;render()});
+  const h=openId;openId=null;if(h){location.hash="q-"+h;show()}
+})();
+}
+</script>
+</body>
+</html>
