@@ -1,34 +1,65 @@
-# 東華問答站
+# 東華問答站（Cloudflare 版）
 
-國立東華大學學生互助的校園問答網站，分成兩大主題：
+國立東華大學學生互助的校園問答網站。**不用登入就能匿名提問**，AI 助理會依官網資料自動回覆，同學可以補充、投票、選出最佳解答。另有處室資訊、59 項官網辦事指南與在校生常用系統。
 
-- **校園問答**：學生提問後由 AI 助理依官網資料自動回覆，同學可補充、投票、選出最佳解答。過去的問答不直接列出，搜尋才會顯示。
-- **處室資訊**：教務處、學務處、總務處、圖資處、國際處、諮商中心等單位的業務、位置、電話與官網連結，以及 59 項整理自官網的「辦事指南」。
-
-首頁另有在校生常用系統入口（校務行事曆、選課系統、e學苑、SSL VPN 等）與緊急電話。
-
-## 檔案
+## 檔案結構
 
 | 檔案 | 說明 |
 | --- | --- |
-| `index.html` | 整個網站（單一檔案，含樣式、資料與程式） |
+| `index.html` | 網站頁面 |
+| `data.json` | 處室資訊、辦事指南、常用系統（網頁和 AI 共用，要更新資料改這個檔） |
+| `worker.js` | 後端程式：問答 API、AI 自動回覆、發文頻率限制、管理員權限 |
+| `wrangler.toml` | Cloudflare 設定（資料庫 ID、AI 模型、提問上限） |
+| `package.json` | 部署工具設定 |
+| `.assetsignore` | 讓後端程式與設定檔不會被當成網頁公開 |
 
-## 用 GitHub Pages 發布
+資料表會在第一次有人使用時自動建立，不用手動跑 SQL。
 
-1. 把 `index.html` 放在 repo 根目錄。
-2. 到 repo 的 **Settings → Pages**，Source 選 `Deploy from a branch`，Branch 選 `main`、資料夾 `/ (root)`，按 Save。
-3. 約一分鐘後網址會是 `https://<你的帳號>.github.io/<repo 名稱>/`。
+## 部署步驟
 
-## 功能限制
+### 1. 註冊 Cloudflare
+到 https://dash.cloudflare.com/sign-up 免費註冊並驗證 e-mail。
 
-| 功能 | 在 Claude 上開啟 | 放在 GitHub Pages |
-| --- | --- | --- |
-| 官網辦事指南、搜尋 | ✅ | ✅ |
-| 處室資訊、常用系統 | ✅ | ✅ |
-| 同學提問、回答、投票 | ✅ | ❌（需要資料庫） |
-| AI 自動回覆 | ✅ | ❌（需要 AI 服務） |
+### 2. 建立 D1 資料庫
+1. 左側選單 **Storage & databases → D1 SQL database**，按 **Create database**。
+2. 名稱填 `ndhu-qa`，按 **Create**。
+3. 在資料庫頁面複製 **Database ID**（一串英數字）。
 
-問答與 AI 功能使用 Claude 提供的資料庫與 AI 服務，只有在 Claude 上開啟時能用。若要在 GitHub Pages 上也能提問，需要另外接資料庫（例如 Firebase、Supabase）與一個保管 AI 金鑰的後端服務。
+### 3. 把資料庫 ID 填進 GitHub
+1. 在 GitHub repo 打開 `wrangler.toml`，按右上角鉛筆圖示編輯。
+2. 把 `database_id = "請貼上你的D1資料庫ID"` 引號裡的文字換成剛剛複製的 ID。
+3. 按 **Commit changes**。
+
+### 4. 部署網站
+1. Cloudflare 左側選單 **Compute (Workers) → Workers & Pages**，按 **Create**。
+2. 選 **Import a repository**，第一次會要求連接 GitHub，授權後選 `ndhu-ai`。
+3. 專案名稱保持 `ndhu-ai`（要和 `wrangler.toml` 的 `name` 一樣），其他用預設值，按 **Deploy**。
+4. 完成後會得到網址：`https://ndhu-ai.你的子網域.workers.dev`
+
+之後每次在 GitHub 修改檔案並 commit，Cloudflare 都會自動重新部署。
+
+### 5. 設定管理員密碼
+1. Workers & Pages → `ndhu-ai` → **Settings → Variables and Secrets** → **Add**。
+2. Type 選 **Secret**，Name 填 `ADMIN_PASSWORD`，Value 填你自己的密碼，按 **Deploy**。
+3. 在網站最下方點「管理員登入」輸入這個密碼，就能看到全部問題並刪除不當內容。
+
+### 6. 調整提問上限（可選）
+為了防止灌水，同一個網路每小時最多發 5 則問題，超過會請對方一小時後再試；回答不限制。要調整就編輯 `wrangler.toml` 的 `MAX_QUESTIONS_PER_HOUR`，改成 `"0"` 代表不限制。
+
+> 注意：宿舍或校園網路可能很多人共用同一個對外 IP，如果常有同學反映被擋，可以把上限調高。
+
+## AI 免費額度
+
+AI 使用 Cloudflare Workers AI（預設模型 `@cf/meta/llama-3.3-70b-instruct-fp8-fast`），免費方案每天有固定額度，一般校內使用量通常夠用；超過當天額度時 AI 回覆會失敗，問題頁會出現「請 AI 助理回答」按鈕讓人稍後重試。要暫停 AI，把 `wrangler.toml` 的 `AI_ENABLED` 改成 `"false"`。
+
+AI 只會根據 `public/data.json` 裡的資料回答，回答中不在資料裡的網址會被自動移除。
+
+## 使用說明
+
+- **提問、回答**：不用登入，全部匿名；同一個網路每小時最多提問 5 則，回答不限。
+- **我的提問**：用瀏覽器記住，同一台裝置才看得到；提問者可選最佳解答、刪除自己的問題。
+- **投票**：每則回答同一個網路與瀏覽器只能投一次。
+- **管理員**：可看全部問題、刪除任何問題或回答、替提問者選最佳解答。
 
 ## 資料來源
 

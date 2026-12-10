@@ -1,0 +1,31 @@
+# 東華問答站 — Cloudflare Workers 設定
+name = "ndhu-ai"
+main = "worker.js"
+compatibility_date = "2025-09-01"
+
+# 網站的靜態檔案（index.html、data.json）
+[assets]
+directory = "./"
+binding = "ASSETS"
+
+# Cloudflare 免費 AI
+[ai]
+binding = "AI"
+
+# D1 資料庫：把下面的 database_id 換成你在 Cloudflare 建立的資料庫 ID
+[[d1_databases]]
+binding = "DB"
+database_name = "ndhu-qa"
+database_id = "請貼上你的D1資料庫ID"
+
+[vars]
+# AI 模型，可換成 Workers AI 其他文字模型
+AI_MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast"
+# 改成 "false" 可暫停 AI 自動回覆
+AI_ENABLED = "true"
+# 同一個網路每小時最多發幾則問題（改成 "0" 代表不限制）；回答不限制
+MAX_QUESTIONS_PER_HOUR = "5"
+
+# 管理員密碼是「密鑰」，不要寫在這個檔案裡，請到 Cloudflare 後台
+# Workers → ndhu-ai → Settings → Variables and Secrets 新增（類型選 Secret）：
+#   ADMIN_PASSWORD   管理員密碼（刪文用）
