@@ -15,8 +15,8 @@ binding = "AI"
 # D1 資料庫：把下面的 database_id 換成你在 Cloudflare 建立的資料庫 ID
 [[d1_databases]]
 binding = "DB"
-database_name = "ndhu-qa"
-database_id = "請貼上你的D1資料庫ID"
+database_name = "ndhu-ai"
+database_id = "769525a9-4cc3-4127-8d50-176e00879aa1"
 
 [vars]
 # AI 模型，可換成 Workers AI 其他文字模型
