@@ -1,6 +1,7 @@
 # 東華問答站 — Cloudflare Workers 設定
 name = "ndhu-ai"
 main = "worker.js"
+workers_dev = true
 compatibility_date = "2025-09-01"
 
 # 網站的靜態檔案（index.html、data.json）
