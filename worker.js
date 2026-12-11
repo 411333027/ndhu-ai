@@ -3,6 +3,7 @@
 import DATA from "./data.json";
 
 const MAX_TITLE = 80, MAX_BODY = 2000, MAX_ANSWER = 3000;
+const SUGGEST_KINDS = ["建議新功能", "好用的地方", "不好用或有問題", "資料錯誤或過時", "其他"];
 const FEEDBACK_REASONS = ["答非所問", "資訊錯誤或過時", "不夠詳細", "連結打不開", "沒說要找哪個單位", "其他"];
 const CAT_KEYS = new Set(DATA.CATS.map(c => c[0]));
 const ALLOWED_URLS = new Set();
@@ -63,6 +64,9 @@ function ensureSchema(env) {
       reasons TEXT NOT NULL DEFAULT '', comment TEXT NOT NULL DEFAULT '', created_at INTEGER NOT NULL,
       status TEXT NOT NULL DEFAULT 'open', note TEXT NOT NULL DEFAULT '')`),
     env.DB.prepare(`CREATE INDEX IF NOT EXISTS idx_feedback_qid ON feedback(qid)`),
+    env.DB.prepare(`CREATE TABLE IF NOT EXISTS suggestions(
+      id TEXT PRIMARY KEY, kind TEXT NOT NULL, body TEXT NOT NULL, contact TEXT NOT NULL DEFAULT '',
+      created_at INTEGER NOT NULL, status TEXT NOT NULL DEFAULT 'open')`),
   ])
     // 舊資料庫補上「管理員回答」欄位；已經有這個欄位時會出錯，直接忽略
     .then(() => env.DB.prepare("ALTER TABLE answers ADD COLUMN admin INTEGER NOT NULL DEFAULT 0").run().catch(() => {}))
@@ -72,13 +76,13 @@ function ensureSchema(env) {
 
 // 同一個網路在一小時內的發文上限（可在 wrangler.toml 調整）
 async function rateLimit(env, req, kind) {
-  const max = Number(kind === "q" ? env.MAX_QUESTIONS_PER_HOUR ?? 5 : env.MAX_ANSWERS_PER_HOUR ?? 0);
+  const max = Number(kind === "q" ? env.MAX_QUESTIONS_PER_HOUR ?? 5 : kind === "s" ? env.MAX_SUGGESTIONS_PER_HOUR ?? 5 : env.MAX_ANSWERS_PER_HOUR ?? 0);
   if (!max || max < 0) return;
   const who = await sha(ip(req) + "|rate");
   const since = Date.now() - 3600000;
   await env.DB.prepare("DELETE FROM posts WHERE at < ?").bind(since).run();
   const r = await env.DB.prepare("SELECT COUNT(*) AS n FROM posts WHERE who=? AND kind=? AND at>=?").bind(who, kind, since).first();
-  if (r && r.n >= max) throw fail(kind === "q" ? "發問太頻繁了，請一小時後再試" : "回答太頻繁了，請稍後再試", 429);
+  if (r && r.n >= max) throw fail(kind === "q" ? "發問太頻繁了，請一小時後再試" : kind === "s" ? "意見送出太頻繁了，請一小時後再試" : "回答太頻繁了，請稍後再試", 429);
   await env.DB.prepare("INSERT INTO posts(who, kind, at) VALUES(?,?,?)").bind(who, kind, Date.now()).run();
 }
 
@@ -260,12 +264,12 @@ async function route(req, env, ctx, url) {
   // 管理員：回饋列表與統計
   if (p === "/api/admin/feedback" && m === "GET") {
     if (!isAdmin(req, env)) throw fail("需要管理員權限", 401);
-    const st = url.searchParams.get("status") === "all" ? "all" : url.searchParams.get("status") === "done" ? "done" : "open";
-    const sql = `SELECT f.id, f.qid, f.aid, f.reasons, f.comment, f.created_at, f.status, f.note, q.title, a.body AS answer
+    // open/done：沒幫助且待處理／已處理；good：有幫助；bad：所有沒幫助；all：全部
+    const st = ["all", "done", "good", "bad"].includes(url.searchParams.get("status")) ? url.searchParams.get("status") : "open";
+    const where = { all: "1=1", good: "f.helpful = 1", bad: "f.helpful = 0", open: "f.helpful = 0 AND f.status = 'open'", done: "f.helpful = 0 AND f.status = 'done'" }[st];
+    const { results } = await env.DB.prepare(`SELECT f.id, f.qid, f.aid, f.helpful, f.reasons, f.comment, f.created_at, f.status, f.note, q.title, a.body AS answer
       FROM feedback f LEFT JOIN questions q ON q.id = f.qid LEFT JOIN answers a ON a.id = f.aid
-      WHERE f.helpful = 0 ${st === "all" ? "" : "AND f.status = ?"} ORDER BY f.created_at DESC LIMIT 200`;
-    const stmt = env.DB.prepare(sql);
-    const { results } = st === "all" ? await stmt.all() : await stmt.bind(st).all();
+      WHERE ${where} ORDER BY f.created_at DESC LIMIT 200`).all();
     const s = await env.DB.prepare(
       "SELECT SUM(helpful = 1) AS good, SUM(helpful = 0) AS bad, SUM(helpful = 0 AND status = 'open') AS open FROM feedback"
     ).first();
@@ -278,6 +282,41 @@ async function route(req, env, ctx, url) {
     await env.DB.prepare("UPDATE feedback SET status=?, note=? WHERE id=?")
       .bind(b.status === "open" ? "open" : "done", clean(b.note, 300), r[1]).run();
     return json({ ok: true });
+  }
+
+  // 意見箱：同學匿名送出，管理員查看與處理
+  if (p === "/api/suggest" && m === "POST") {
+    const b = await readBody(req);
+    const kind = SUGGEST_KINDS.includes(b.kind) ? b.kind : "其他";
+    const body = clean(b.body, 1000), contact = clean(b.contact, 100);
+    if (body.length < 5) throw fail("請至少寫 5 個字，讓管理員知道你的想法");
+    await rateLimit(env, req, "s");
+    await env.DB.prepare("INSERT INTO suggestions(id,kind,body,contact,created_at,status) VALUES(?,?,?,?,?,'open')")
+      .bind(newId(), kind, body, contact, Date.now()).run();
+    return json({ ok: true });
+  }
+
+  if (p === "/api/admin/suggest" && m === "GET") {
+    if (!isAdmin(req, env)) throw fail("需要管理員權限", 401);
+    const st = ["open", "done"].includes(url.searchParams.get("status")) ? url.searchParams.get("status") : "all";
+    const stmt = env.DB.prepare(`SELECT id, kind, body, contact, created_at, status FROM suggestions
+      ${st === "all" ? "" : "WHERE status = ?"} ORDER BY created_at DESC LIMIT 300`);
+    const { results } = st === "all" ? await stmt.all() : await stmt.bind(st).all();
+    const s = await env.DB.prepare("SELECT COUNT(*) AS total, SUM(status = 'open') AS open FROM suggestions").first();
+    return json({ items: results, stats: { total: s?.total || 0, open: s?.open || 0 } });
+  }
+
+  if ((r = p.match(/^\/api\/admin\/suggest\/([a-z0-9]+)$/))) {
+    if (!isAdmin(req, env)) throw fail("需要管理員權限", 401);
+    if (m === "POST") {
+      const b = await readBody(req);
+      await env.DB.prepare("UPDATE suggestions SET status=? WHERE id=?").bind(b.status === "open" ? "open" : "done", r[1]).run();
+      return json({ ok: true });
+    }
+    if (m === "DELETE") {
+      await env.DB.prepare("DELETE FROM suggestions WHERE id=?").bind(r[1]).run();
+      return json({ ok: true });
+    }
   }
 
   throw fail("找不到這個 API", 404);

@@ -51,7 +51,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 </style>
 <header class="nav"><div class="wrap">
   <a class="brand" href="#home">東華問答站</a>
-  <nav aria-label="主要導覽"><a href="#home" data-nav="home">首頁</a><a href="#qa" data-nav="qa">校園問答</a><a href="#offices" data-nav="offices">處室資訊</a></nav>
+  <nav aria-label="主要導覽"><a href="#home" data-nav="home">首頁</a><a href="#qa" data-nav="qa">校園問答</a><a href="#offices" data-nav="offices">處室資訊</a><a href="#box" data-nav="box">意見箱</a></nav>
 </div></header>
 
 <!-- ============ 首頁 ============ -->
@@ -201,6 +201,39 @@ textarea{width:100%;min-height:120px;border-radius:12px;border:1px solid var(--l
   </div>
 </div>
 
+<!-- ============ 意見箱 ============ -->
+<style>
+#v-box .wrap.box{max-width:760px;padding-top:22px;padding-bottom:20px}
+.boxform{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px 22px;display:grid;gap:14px}
+.boxform[hidden]{display:none}
+.boxform>label{display:grid;gap:6px;font-weight:500}
+.boxform input[type=text]{min-height:46px;border-radius:12px;border:1px solid var(--line);background:var(--bg);padding:0 12px}
+.kinds{display:flex;flex-wrap:wrap;gap:8px;border:0;padding:0;margin:0}
+.kinds legend{font-weight:500;margin-bottom:8px;padding:0}
+.kinds label{position:relative;display:inline-flex;align-items:center;min-height:42px;padding:0 16px;border:1px solid var(--line);border-radius:999px;cursor:pointer;background:var(--bg)}
+.kinds input{position:absolute;opacity:0;pointer-events:none}
+.kinds label:has(input:checked){background:var(--sea);color:#fff;border-color:var(--sea);font-weight:700}
+.kinds label:has(input:focus-visible){outline:3px solid var(--acc);outline-offset:2px}
+.boxok{background:var(--sea2);border-radius:16px;padding:20px 22px;display:grid;gap:10px;justify-items:start}
+.boxok[hidden]{display:none}.boxok h2{font-size:22px}
+.boxadmin{margin-top:32px;display:grid;gap:12px}.boxadmin:empty{display:none}.boxadmin h2{font-size:24px}
+</style>
+<div class="view" id="v-box">
+  <div class="ptitle"><div class="wrap"><h1>意見箱</h1><p>覺得哪裡好用、哪裡不好用，或希望多什麼功能？直接告訴管理員，一律匿名。</p></div></div>
+  <div class="wrap box">
+    <form class="boxform" id="boxForm">
+      <fieldset class="kinds" id="bKinds"><legend>想反映什麼？</legend></fieldset>
+      <label>內容<textarea id="bBody" maxlength="1000" placeholder="例如：希望可以依處室找問題、AI 回答太短、首頁的常用系統很方便……"></textarea></label>
+      <label>聯絡方式（選填）<input type="text" id="bContact" maxlength="100" placeholder="希望管理員回覆你，可以留 e-mail；不留也可以"></label>
+      <p class="muted" style="margin:0">不用登入，不會記錄你的名字，只有管理員看得到意見內容。連按兩下 Enter 就能送出。</p>
+      <div class="err" id="bErr"></div>
+      <div class="row" style="justify-content:flex-end"><button class="pri" type="submit">送出意見</button></div>
+    </form>
+    <div class="boxok" id="boxOk" hidden><h2>謝謝你的意見！</h2><p style="margin:0">管理員會定期查看，作為改進網站的參考。</p><button type="button" id="boxMore">再寫一則</button></div>
+    <section class="boxadmin" id="boxAdmin" aria-live="polite"></section>
+  </div>
+</div>
+
 <!-- ============ 提問視窗 ============ -->
 <style>
 .dlg{position:fixed;inset:0;background:rgba(5,20,30,.55);display:none;align-items:flex-start;justify-content:center;padding:4vh 12px;overflow:auto;z-index:9}
@@ -211,7 +244,7 @@ textarea{width:100%;min-height:120px;border-radius:12px;border:1px solid var(--l
 .sim{background:var(--sea2);border-radius:12px;padding:10px 14px;font-size:14px;display:none}
 .sim a{display:block;padding:4px 0}
 .err{color:var(--acc);font-size:14px;min-height:1em}
-.admin-on .adminonly{display:inline-flex;align-items:center;justify-content:center}.adminonly{display:none}
+.admin-on .adminonly{display:inline-flex;align-items:center;justify-content:center}.adminonly{display:none}.admin-on .studentonly{display:none!important}
 .linkbtn{border:0;background:none;padding:0;min-height:0;color:var(--link);text-decoration:underline;font-size:14px}
 .fb{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;margin-top:12px;padding:10px 12px;border-radius:12px;background:var(--card);border:1px dashed var(--line);font-size:15px}
 .fb.me{border:2px solid var(--acc)}.fb span{margin-inline-end:auto}.fb button{min-height:38px;font-size:14px;padding:0 14px}
@@ -223,7 +256,7 @@ textarea{width:100%;min-height:120px;border-radius:12px;border:1px solid var(--l
 .fbadmin{border:2px dashed var(--acc);border-radius:14px;padding:14px 16px;margin-bottom:20px}.fbadmin h3{font-size:17px;margin-bottom:8px}
 .fbrow{border-top:1px solid var(--line);padding:8px 0;font-size:14px;display:grid;gap:4px}.fbrow:first-of-type{border-top:0}
 .fbstats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:14px}
-.fbstats div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px}.fbstats b{display:block;font-size:26px;font-family:"Noto Serif TC",serif}
+.fbstats>*{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;text-align:start;display:block;height:auto;color:var(--ink)}.fbstats button:hover{border-color:var(--sea)}.fbstats button[aria-pressed=true]{border:2px solid var(--sea);background:var(--sea2)}.fbstats b{display:block;font-size:26px;font-family:"Noto Serif TC",serif}
 .fbitem{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;display:grid;gap:8px}
 .fbitem.done{opacity:.7}.fbitem h3{font-size:17px}.fbitem .c{white-space:pre-wrap;background:var(--bg);border-radius:10px;padding:8px 10px}
 .st{border-radius:999px;padding:1px 10px;font-size:12px;white-space:nowrap}.st.open{background:var(--acc);color:#fff}.st.done{background:var(--sea2)}
@@ -339,16 +372,16 @@ async function renderList(){
     el.innerHTML='<div class="empty">載入中…</div>';
     try{const {items,stats}=await api("/admin/feedback?status="+fbFilter);if(listRes!==my)return;
       const tot=stats.good+stats.bad;const rate=tot?Math.round(stats.good/tot*100)+"%":"—";
-      el.innerHTML=`<div class="fbstats"><div><b>${rate}</b><span class="muted">覺得有幫助的比例</span></div><div><b>${stats.good}</b><span class="muted">有幫助</span></div><div><b>${stats.bad}</b><span class="muted">沒幫助</span></div><div><b>${stats.open}</b><span class="muted">待處理</span></div></div>
+      el.innerHTML=`<div class="fbstats"><div><b>${rate}</b><span class="muted">覺得有幫助的比例</span></div><button data-fbf="good" aria-pressed="${fbFilter==="good"}"><b>${stats.good}</b><span class="muted">有幫助</span></button><button data-fbf="bad" aria-pressed="${fbFilter==="bad"}"><b>${stats.bad}</b><span class="muted">沒幫助</span></button><button data-fbf="open" aria-pressed="${fbFilter==="open"}"><b>${stats.open}</b><span class="muted">待處理</span></button></div>
       <div class="tools" id="fbf">${[["open","待處理"],["done","已處理"],["all","全部"]].map(([k,n])=>`<button data-fbf="${k}" aria-pressed="${fbFilter===k}">${n}</button>`).join("")}</div>`+
-      (items.length?items.map(f=>`<div class="fbitem ${f.status==="done"?"done":""}">
-        <div class="meta"><span class="st ${f.status==="done"?"done":"open"}">${f.status==="done"?"已處理":"待處理"}</span><span>${ago(f.created_at)}</span></div>
+      (items.length?items.map(f=>`<div class="fbitem ${f.status==="done"&&!f.helpful?"done":""}">
+        <div class="meta">${f.helpful?'<span class="st done">有幫助</span>':`<span class="st open">沒幫助</span><span class="st ${f.status==="done"?"done":"open"}">${f.status==="done"?"已處理":"待處理"}</span>`}<span>${ago(f.created_at)}</span></div>
         <h3>${f.title?esc(f.title):"（問題已刪除）"}</h3>
-        <div><b>問題在哪：</b>${esc(f.reasons||"（沒有勾選）")}</div>
+        ${f.helpful?"":`<div><b>問題在哪：</b>${esc(f.reasons||"（沒有勾選）")}</div>`}
         ${f.comment?`<div class="c">${esc(f.comment)}</div>`:""}
         ${f.answer?`<details><summary class="muted">AI 當時的回答</summary><div class="body" style="margin-top:6px">${esc(f.answer)}</div></details>`:""}
         ${f.note?`<div class="muted">處理備註：${esc(f.note)}</div>`:""}
-        <div class="acts">${f.title?`<button data-q="${esc(f.qid)}">前往問題補充回答</button>`:""}<button data-fbst="${esc(f.id)}" data-to="${f.status==="done"?"open":"done"}">${f.status==="done"?"改回待處理":"標記已處理"}</button></div></div>`).join("")
+        <div class="acts">${f.title?`<button data-q="${esc(f.qid)}">前往問題補充回答</button>`:""}${f.helpful?"":`<button data-fbst="${esc(f.id)}" data-to="${f.status==="done"?"open":"done"}">${f.status==="done"?"改回待處理":"標記已處理"}</button>`}</div></div>`).join("")
        :`<div class="empty">${fbFilter==="open"?"目前沒有待處理的回饋。":"沒有資料。"}</div>`);
     }catch(e){el.innerHTML=`<div class="empty">${esc(e.message)}</div>`}
     return;
@@ -488,11 +521,11 @@ $("#oq").addEventListener("input",renderOffices);
 let hiOff=null;
 function show(){
   const h=location.hash.slice(1);let id=null;hiOff=null;
-  if(/^q-[a-z0-9]+$/.test(h)){view="q";id=h.slice(2)}else if(h==="qa")view="qa";else if(h==="offices")view="offices";else if(/^o-[a-z]+$/.test(h)){view="offices";hiOff=h.slice(2);$("#oq").value=""}else view="home";
+  if(/^q-[a-z0-9]+$/.test(h)){view="q";id=h.slice(2)}else if(h==="qa")view="qa";else if(h==="offices")view="offices";else if(h==="box")view="box";else if(/^o-[a-z]+$/.test(h)){view="offices";hiOff=h.slice(2);$("#oq").value=""}else view="home";
   if(id!==openId){openId=id;cur=null;clearTimeout(pollT);$("#dreply").innerHTML="";if(id)loadDetail(id)}
   for(const x of document.querySelectorAll(".view"))x.classList.toggle("on",x.id==="v-"+view);
   for(const a of document.querySelectorAll("[data-nav]")){const on=a.dataset.nav===(view==="q"?"qa":view);on?a.setAttribute("aria-current","page"):a.removeAttribute("aria-current")}
-  if(view==="home")renderHome();else if(view==="qa")renderList();else if(view==="q")renderDetail();else renderOffices();
+  if(view==="home")renderHome();else if(view==="qa")renderList();else if(view==="q")renderDetail();else if(view==="box")renderBox();else renderOffices();
   if(hiOff){const c=document.getElementById("off-"+hiOff);if(c)c.scrollIntoView({block:"start"})}else window.scrollTo(0,0);
 }
 addEventListener("hashchange",show);
@@ -522,8 +555,40 @@ $("#form").addEventListener("submit",async e=>{
   catch(err){$("#fErr").textContent="送出失敗："+err.message}finally{btn.disabled=false}
 });
 
+/* ===== 意見箱 ===== */
+const KINDS=["建議新功能","好用的地方","不好用或有問題","資料錯誤或過時","其他"];
+$("#bKinds").insertAdjacentHTML("beforeend",KINDS.map((k,i)=>`<label><input type="radio" name="bKind" value="${esc(k)}"${i===0?" checked":""}>${esc(k)}</label>`).join(""));
+let boxFilter="open",boxRes=0;
+async function renderBox(){
+  const el=$("#boxAdmin");if(!isAdmin()){el.innerHTML="";return}
+  const my=++boxRes;const head='<h2>收到的意見（只有管理員看得到）</h2>';
+  if(!el.innerHTML)el.innerHTML=head+'<div class="empty">載入中…</div>';
+  try{const {items,stats}=await api("/admin/suggest?status="+boxFilter);if(my!==boxRes)return;
+    el.innerHTML=head+`<div class="fbstats"><div><b>${stats.total}</b><span class="muted">全部意見</span></div><div><b>${stats.open}</b><span class="muted">待處理</span></div></div>
+    <div class="tools" style="margin:0">${[["open","待處理"],["done","已處理"],["all","全部"]].map(([k,n])=>`<button data-bxf="${k}" aria-pressed="${boxFilter===k}">${n}</button>`).join("")}</div>`+
+    (items.length?items.map(x=>`<div class="fbitem ${x.status==="done"?"done":""}">
+      <div class="meta"><span class="st ${x.status==="done"?"done":"open"}">${x.status==="done"?"已處理":"待處理"}</span><span class="tag">${esc(x.kind)}</span><span>${ago(x.created_at)}</span></div>
+      <div class="c">${esc(x.body)}</div>${x.contact?`<div class="muted">聯絡方式：${esc(x.contact)}</div>`:""}
+      <div class="acts"><button data-bxst="${esc(x.id)}" data-to="${x.status==="done"?"open":"done"}">${x.status==="done"?"改回待處理":"標記已處理"}</button><button data-bxdel="${esc(x.id)}">刪除</button></div></div>`).join("")
+     :`<div class="empty">${boxFilter==="open"?"目前沒有待處理的意見。":"沒有資料。"}</div>`);
+  }catch(e){if(my===boxRes)el.innerHTML=head+`<div class="empty">${esc(e.message)}</div>`}
+}
+$("#boxAdmin").addEventListener("click",async e=>{
+  const f=e.target.closest("[data-bxf]");if(f){boxFilter=f.dataset.bxf;renderBox();return}
+  const b=e.target.closest("[data-bxst],[data-bxdel]");if(!b)return;
+  if(b.dataset.bxdel&&b.dataset.sure!=="1"){b.dataset.sure="1";b.textContent="再按一次確認刪除";return}
+  b.disabled=true;
+  try{if(b.dataset.bxdel)await api("/admin/suggest/"+b.dataset.bxdel,{method:"DELETE"});else await api("/admin/suggest/"+b.dataset.bxst,{method:"POST",body:{status:b.dataset.to}});renderBox()}
+  catch(err){b.disabled=false;b.textContent=err.message}});
+$("#boxForm").addEventListener("submit",async e=>{e.preventDefault();const body=$("#bBody").value.trim();
+  if(body.length<5){$("#bErr").textContent="請至少寫 5 個字，讓管理員知道你的想法。";return}
+  const btn=e.target.querySelector("[type=submit]");btn.disabled=true;$("#bErr").textContent="";
+  try{await api("/suggest",{method:"POST",body:{kind:(e.target.querySelector("[name=bKind]:checked")||{}).value,body,contact:$("#bContact").value.trim()}});
+    e.target.reset();e.target.hidden=true;$("#boxOk").hidden=false;$("#boxMore").focus();renderBox()}
+  catch(err){$("#bErr").textContent=err.message}finally{btn.disabled=false}});
+$("#boxMore").onclick=()=>{$("#boxOk").hidden=true;$("#boxForm").hidden=false;$("#bBody").focus()};
 let lastEnter=0;
-document.addEventListener("keydown",e=>{if(e.key!=="Enter"||e.isComposing||e.keyCode===229||e.shiftKey)return;const t=e.target,f=t.closest&&t.closest("#form,#reply");if(!f||!t.matches("input[type=text],textarea"))return;
+document.addEventListener("keydown",e=>{if(e.key!=="Enter"||e.isComposing||e.keyCode===229||e.shiftKey)return;const t=e.target,f=t.closest&&t.closest("#form,#reply,#boxForm");if(!f||!t.matches("input[type=text],textarea"))return;
   const now=Date.now();if(now-lastEnter<500){e.preventDefault();lastEnter=0;if(t.tagName==="TEXTAREA"){const p=t.selectionStart;if(p>0&&t.value[p-1]==="\n"){t.value=t.value.slice(0,p-1)+t.value.slice(p);t.selectionStart=t.selectionEnd=p-1}}f.requestSubmit()}
   else{lastEnter=now;if(t.tagName!=="TEXTAREA")e.preventDefault()}});
 /* ===== 管理員 ===== */
