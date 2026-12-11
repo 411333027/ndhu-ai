@@ -3,6 +3,7 @@
 import DATA from "./data.json";
 
 const MAX_TITLE = 80, MAX_BODY = 2000, MAX_ANSWER = 3000;
+const FEEDBACK_REASONS = ["答非所問", "資訊錯誤或過時", "不夠詳細", "連結打不開", "沒說要找哪個單位", "其他"];
 const CAT_KEYS = new Set(DATA.CATS.map(c => c[0]));
 const ALLOWED_URLS = new Set();
 for (const e of DATA.KB) { ALLOWED_URLS.add(e.u); if (e.s) ALLOWED_URLS.add(e.s); }
@@ -57,7 +58,15 @@ function ensureSchema(env) {
     env.DB.prepare(`CREATE INDEX IF NOT EXISTS idx_answers_qid ON answers(qid)`),
     env.DB.prepare(`CREATE TABLE IF NOT EXISTS votes(aid TEXT NOT NULL, voter TEXT NOT NULL, PRIMARY KEY(aid, voter))`),
     env.DB.prepare(`CREATE TABLE IF NOT EXISTS posts(who TEXT NOT NULL, kind TEXT NOT NULL, at INTEGER NOT NULL)`),
-  ]).catch(e => { schemaReady = null; throw e; });
+    env.DB.prepare(`CREATE TABLE IF NOT EXISTS feedback(
+      id TEXT PRIMARY KEY, qid TEXT NOT NULL, aid TEXT NOT NULL, who TEXT NOT NULL, helpful INTEGER NOT NULL,
+      reasons TEXT NOT NULL DEFAULT '', comment TEXT NOT NULL DEFAULT '', created_at INTEGER NOT NULL,
+      status TEXT NOT NULL DEFAULT 'open', note TEXT NOT NULL DEFAULT '')`),
+    env.DB.prepare(`CREATE INDEX IF NOT EXISTS idx_feedback_qid ON feedback(qid)`),
+  ])
+    // 舊資料庫補上「管理員回答」欄位；已經有這個欄位時會出錯，直接忽略
+    .then(() => env.DB.prepare("ALTER TABLE answers ADD COLUMN admin INTEGER NOT NULL DEFAULT 0").run().catch(() => {}))
+    .catch(e => { schemaReady = null; throw e; });
   return schemaReady;
 }
 
@@ -141,9 +150,15 @@ async function route(req, env, ctx, url) {
       ).bind(id).first();
       if (!q) throw fail("找不到這個問題，可能已被刪除", 404);
       const { results } = await env.DB.prepare(
-        "SELECT id,body,ai,created_at,votes FROM answers WHERE qid=? ORDER BY created_at ASC"
+        "SELECT id,body,ai,admin,created_at,votes FROM answers WHERE qid=? ORDER BY created_at ASC"
       ).bind(id).all();
-      return json({ question: q, answers: results });
+      const out = { question: q, answers: results };
+      if (isAdmin(req, env)) {
+        out.feedback = (await env.DB.prepare(
+          "SELECT id,aid,helpful,reasons,comment,created_at,status,note FROM feedback WHERE qid=? ORDER BY created_at DESC"
+        ).bind(id).all()).results;
+      }
+      return json(out);
     }
     if (m === "DELETE") {
       const b = await readBody(req);
@@ -153,6 +168,7 @@ async function route(req, env, ctx, url) {
       await env.DB.batch([
         env.DB.prepare("DELETE FROM votes WHERE aid IN (SELECT id FROM answers WHERE qid=?)").bind(id),
         env.DB.prepare("DELETE FROM answers WHERE qid=?").bind(id),
+        env.DB.prepare("DELETE FROM feedback WHERE qid=?").bind(id),
         env.DB.prepare("DELETE FROM questions WHERE id=?").bind(id),
       ]);
       return json({ ok: true });
@@ -165,10 +181,11 @@ async function route(req, env, ctx, url) {
     if (body.length < 2) throw fail("請先寫下回答內容");
     const q = await env.DB.prepare("SELECT id FROM questions WHERE id=?").bind(qid).first();
     if (!q) throw fail("找不到這個問題", 404);
-    await rateLimit(env, req, "a");
+    const admin = isAdmin(req, env);
+    if (!admin) await rateLimit(env, req, "a");
     const id = newId(), owner = newToken();
-    await env.DB.prepare("INSERT INTO answers(id,qid,body,ai,created_at,owner_token) VALUES(?,?,?,?,?,?)")
-      .bind(id, qid, body, 0, Date.now(), owner).run();
+    await env.DB.prepare("INSERT INTO answers(id,qid,body,ai,admin,created_at,owner_token) VALUES(?,?,?,?,?,?,?)")
+      .bind(id, qid, body, 0, admin ? 1 : 0, Date.now(), owner).run();
     await recount(env, qid);
     return json({ id, ownerToken: owner });
   }
@@ -219,6 +236,47 @@ async function route(req, env, ctx, url) {
       env.DB.prepare("UPDATE questions SET best_answer=NULL, status='open' WHERE id=? AND best_answer=?").bind(a.qid, aid),
     ]);
     await recount(env, a.qid);
+    return json({ ok: true });
+  }
+
+  // 使用者對 AI 回覆的回饋（有幫助／沒幫助＋原因）
+  if ((r = p.match(/^\/api\/a\/([a-z0-9]+)\/feedback$/)) && m === "POST") {
+    const aid = r[1], b = await readBody(req);
+    const a = await env.DB.prepare("SELECT qid, ai FROM answers WHERE id=?").bind(aid).first();
+    if (!a) throw fail("找不到這則回答", 404);
+    if (!a.ai) throw fail("只有 AI 回覆可以填寫回饋");
+    const helpful = b.helpful ? 1 : 0;
+    const reasons = (Array.isArray(b.reasons) ? b.reasons : []).filter(x => FEEDBACK_REASONS.includes(x)).join("、");
+    const comment = clean(b.comment, 500);
+    if (!helpful && !reasons && !comment) throw fail("請勾選問題在哪裡，或簡單寫一下");
+    const who = await sha(ip(req) + "|" + (req.headers.get("user-agent") || "") + "|fb");
+    await env.DB.prepare("DELETE FROM feedback WHERE aid=? AND who=?").bind(aid, who).run();
+    await env.DB.prepare(
+      "INSERT INTO feedback(id,qid,aid,who,helpful,reasons,comment,created_at,status) VALUES(?,?,?,?,?,?,?,?,?)"
+    ).bind(newId(), a.qid, aid, who, helpful, reasons, comment, Date.now(), helpful ? "done" : "open").run();
+    return json({ ok: true });
+  }
+
+  // 管理員：回饋列表與統計
+  if (p === "/api/admin/feedback" && m === "GET") {
+    if (!isAdmin(req, env)) throw fail("需要管理員權限", 401);
+    const st = url.searchParams.get("status") === "all" ? "all" : url.searchParams.get("status") === "done" ? "done" : "open";
+    const sql = `SELECT f.id, f.qid, f.aid, f.reasons, f.comment, f.created_at, f.status, f.note, q.title, a.body AS answer
+      FROM feedback f LEFT JOIN questions q ON q.id = f.qid LEFT JOIN answers a ON a.id = f.aid
+      WHERE f.helpful = 0 ${st === "all" ? "" : "AND f.status = ?"} ORDER BY f.created_at DESC LIMIT 200`;
+    const stmt = env.DB.prepare(sql);
+    const { results } = st === "all" ? await stmt.all() : await stmt.bind(st).all();
+    const s = await env.DB.prepare(
+      "SELECT SUM(helpful = 1) AS good, SUM(helpful = 0) AS bad, SUM(helpful = 0 AND status = 'open') AS open FROM feedback"
+    ).first();
+    return json({ items: results, stats: { good: s?.good || 0, bad: s?.bad || 0, open: s?.open || 0 } });
+  }
+
+  if ((r = p.match(/^\/api\/admin\/feedback\/([a-z0-9]+)$/)) && m === "POST") {
+    if (!isAdmin(req, env)) throw fail("需要管理員權限", 401);
+    const b = await readBody(req);
+    await env.DB.prepare("UPDATE feedback SET status=?, note=? WHERE id=?")
+      .bind(b.status === "open" ? "open" : "done", clean(b.note, 300), r[1]).run();
     return json({ ok: true });
   }
 

@@ -65,10 +65,13 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .sec{padding:34px 0 8px}
 .sec>h2{font-size:clamp(22px,3vw,28px);margin-bottom:6px}
 .topics{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px;margin-top:16px}
-.topic{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;display:grid;gap:6px}
-.topic h3{font-size:18px}
-.topic .acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:4px}
-.topic .acts a{font-size:14px;padding:6px 12px;border-radius:999px;background:var(--sea2);color:var(--ink);text-decoration:none}
+.topic{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;display:grid;gap:4px;text-align:start;width:100%;min-height:0;align-content:start;cursor:pointer;color:var(--ink)}
+.topic:hover{border-color:var(--sea)}
+.topic[aria-expanded=true]{border:2px solid var(--sea);background:var(--sea2)}
+.topic h3{font-size:18px}.topic .n{font-size:14px;color:var(--link);font-weight:700}
+.tpanel{display:none;margin-top:14px;background:var(--card);border:2px solid var(--sea);border-radius:16px;padding:18px 20px;scroll-margin-top:80px}
+.tpanel.on{display:block}.tpanel .kb{background:var(--bg)}
+.tp-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:12px}.tp-head h3{font-size:22px}
 .notice{display:flex;flex-wrap:wrap;gap:4px 12px;justify-content:space-between;align-items:center;margin-top:22px;padding:14px 18px;border-radius:14px;background:var(--sea2);color:var(--ink);text-decoration:none;border-left:5px solid var(--acc)}
 .notice b{color:var(--link);white-space:nowrap}
 .links{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px;margin-top:14px}
@@ -77,15 +80,16 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .sos{margin-top:28px;background:var(--acc);color:#fff;border-radius:16px;padding:18px 22px;display:flex;gap:10px 28px;flex-wrap:wrap;align-items:center}
 .sos b{font-size:20px;white-space:nowrap}
 .sos span{white-space:nowrap}
+.askcta{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between;margin-top:14px;padding:14px 18px;border-radius:14px;background:var(--card);border:2px dashed var(--acc);font-weight:500}
+.askcta[hidden]{display:none}.askcta .pri{min-height:48px;padding:0 22px}
 </style>
 <div class="view" id="v-home">
   <section class="hero">
     <div class="wrap">
       <h1>在東華遇到問題，從這裡開始</h1>
-      <p>一次搜尋官網辦事指南、同學問答和處室資訊；找不到就直接提問，AI 助理會從官網資料找出答案並附上連結。</p>
+      <p>把問題直接打在下面，會先幫你找官網辦事指南、同學問過的問題和負責處室；都不是你要的，就用這句話提問，AI 助理會馬上回覆。</p>
       <div class="bar">
-        <input id="hq" type="search" placeholder="搜尋問題或處室，例如：宿舍報修、加退選、就學貸款" aria-label="搜尋問題或處室">
-        <button class="pri" data-ask>我要提問</button>
+        <input id="hq" type="search" enterkeyhint="search" placeholder="有什麼問題？直接打出來，例如：宿舍冷氣壞了要找誰" aria-label="輸入你的問題">
       </div>
     </div>
     <svg class="ridge" viewBox="0 0 1200 84" preserveAspectRatio="none" aria-hidden="true">
@@ -95,9 +99,10 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
   </section>
   <div class="wrap">
     <div class="res" id="hres"><section><h2>官網辦事指南</h2><div id="hresK"></div></section><section><h2>相關問答</h2><div id="hresQ"></div></section><section><h2>相關處室</h2><div id="hresO"></div></section></div>
-    <a class="notice" href="#o-lic" data-vpn>最新提醒：東華e學苑目前只限校內網路使用，在校外請先連學校 VPN。<b>看 VPN 設定 →</b></a>
-    <div class="sec"><h2>依主題找答案</h2><p class="muted" style="margin:0">每個主題都列出負責的處室，點「聯絡處室」看位置、電話與官網。</p>
-      <div class="topics" id="topics"></div></div>
+    <div class="askcta" id="hask" hidden><span>上面都不是你要找的？</span><button class="pri" data-ask>用這句話提問</button></div>
+    <a class="notice" href="#home" data-vpn>最新提醒：東華e學苑目前只限校內網路使用，在校外請先連學校 VPN。<b>看 VPN 設定 →</b></a>
+    <div class="sec"><h2>常見辦事指南</h2><p class="muted" style="margin:0">點選主題，展開辦事步驟、官方網頁與負責的處室。內容整理自各單位官網。</p>
+      <div class="topics" id="topics"></div><div class="tpanel" id="tpanel" aria-live="polite"></div></div>
     <div class="sec"><h2>在校生常用系統</h2><p class="muted" style="margin:0">整理自東華大學官網首頁，點了會開新分頁。</p><div class="links" id="links"></div></div>
     <div class="sos" role="note"><b>緊急狀況</b><span>校安專線 24H：03-890-6995</span><span>校安手機 24H：0937-295995</span><span>危急時請直接撥 119 / 110</span></div>
   </div>
@@ -118,6 +123,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 @media(max-width:820px){.stat{display:none}}
 .tools{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;align-items:center}
 .tools input{flex:1 1 220px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);padding:0 12px}
+.tools .brk{flex-basis:100%;height:0}
 .tools button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .list{display:grid;gap:12px}
 .item{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px;display:grid;grid-template-columns:64px minmax(0,1fr);gap:16px;cursor:pointer;text-align:start;width:100%}
@@ -131,7 +137,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .empty{padding:36px;text-align:center;border:2px dashed var(--line);border-radius:14px;color:var(--mut)}
 .note{font-size:13px;color:var(--mut);margin-top:14px}
 .kb{border:1px solid var(--line);border-radius:12px;background:var(--card);padding:0 14px;margin-bottom:8px}
-.kb summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
+.kb summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center;padding:8px 0;line-height:1.4}
 .kb p{margin:0 0 10px}
 .kbbox{margin-bottom:20px}.kbbox h3{font-size:18px;margin-bottom:8px}
 </style>
@@ -139,12 +145,11 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
   <div class="ptitle"><div class="wrap"><h1>校園問答</h1><p>提問後 AI 助理會自動先回覆；解決了記得選出最佳解答，幫下一個同學省時間。</p></div></div>
   <div class="wrap" style="max-width:900px;padding-top:22px;padding-bottom:20px">
     <div class="tools" id="tabs">
-      <input id="q" type="search" placeholder="輸入你想問的事，例如：停修、宿舍網路、車證" aria-label="搜尋問答">
-      <button data-s="search" aria-pressed="true">搜尋問答</button><button data-s="mine" aria-pressed="false">我的提問</button><button data-s="all" aria-pressed="false" class="adminonly">全部（管理）</button>
-      <button class="pri" data-ask>我要提問</button>
+      <input id="q" type="search" enterkeyhint="search" placeholder="有什麼問題？直接打出來，例如：停修期限是什麼時候" aria-label="輸入你的問題">
+      <button data-s="search" aria-pressed="true" class="adminonly">搜尋問答</button><button data-s="all" aria-pressed="false" class="adminonly">全部（管理）</button><button data-s="fb" aria-pressed="false" class="adminonly">AI 回饋</button>
     </div>
     <div class="list" id="list"></div>
-    <p class="note">為了版面清爽，過去的問答不會直接列出，輸入關鍵字才會顯示相關內容。所有提問與回答都是匿名的。「我的提問」記在這台裝置的瀏覽器裡，換裝置或清除瀏覽資料就看不到了。</p>
+    <p class="note">為了版面清爽，過去的問答不會直接列出，輸入關鍵字才會顯示相關內容。所有提問與回答都是匿名的。</p>
   </div>
 </div>
 
@@ -187,11 +192,10 @@ textarea{width:100%;min-height:120px;border-radius:12px;border:1px solid var(--l
 .src{font-size:13px;color:var(--mut)}
 </style>
 <div class="view" id="v-offices">
-  <div class="ptitle"><div class="wrap"><h1>處室資訊</h1><p>不知道該找誰？輸入你要辦的事，例如「宿舍報修」「出國交換」「郵件包裹」。</p></div></div>
+  <div class="ptitle"><div class="wrap"><h1>處室資訊</h1><p>各單位負責的業務、位置、電話與官網。不知道該找誰？輸入你要辦的事，例如「宿舍報修」「出國交換」「郵件包裹」。</p></div></div>
   <div class="wrap offs">
     <div class="tools"><input id="oq" type="search" placeholder="搜尋處室、組別或業務" aria-label="搜尋處室"></div>
-    <section><h2 style="font-size:24px;margin-bottom:4px">常見辦事指南</h2><p class="muted" style="margin:0 0 12px">整理自各單位官網，點開看步驟與官方網頁。</p><div id="guides"></div></section>
-    <h2 style="font-size:24px;margin-top:10px">各處室</h2>
+    <p class="muted" style="margin:0">想知道怎麼辦理？到首頁的 <a href="#home">常見辦事指南</a> 看各主題的辦事步驟。</p>
     <div id="olist" class="offs" style="padding:0"></div>
     <p class="src">資料整理自東華大學各單位官網（2026 年 12 月查詢）。官網沒寫的電話或位置這裡就不列，請點官網連結確認；分機、業務若有異動，以官網公告為準。學校總機：03-890-3000｜地址：974301 花蓮縣壽豐鄉大學路二段一號</p>
   </div>
@@ -207,8 +211,22 @@ textarea{width:100%;min-height:120px;border-radius:12px;border:1px solid var(--l
 .sim{background:var(--sea2);border-radius:12px;padding:10px 14px;font-size:14px;display:none}
 .sim a{display:block;padding:4px 0}
 .err{color:var(--acc);font-size:14px;min-height:1em}
-.admin-on .adminonly{display:inline-flex}.adminonly{display:none}
+.admin-on .adminonly{display:inline-flex;align-items:center;justify-content:center}.adminonly{display:none}
 .linkbtn{border:0;background:none;padding:0;min-height:0;color:var(--link);text-decoration:underline;font-size:14px}
+.fb{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;margin-top:12px;padding:10px 12px;border-radius:12px;background:var(--card);border:1px dashed var(--line);font-size:15px}
+.fb.me{border:2px solid var(--acc)}.fb span{margin-inline-end:auto}.fb button{min-height:38px;font-size:14px;padding:0 14px}
+.fbform{margin-top:12px;padding:12px 14px;border-radius:12px;background:var(--card);border:1px solid var(--line);display:grid;gap:10px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}.chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-size:14px;cursor:pointer;background:var(--bg)}
+.chip input{width:18px;height:18px;margin:0}.fbform textarea{min-height:70px}
+.fbdone{margin:12px 0 0;font-size:14px;color:var(--ok)}
+.ans.admin{border:2px solid var(--sea)}.badge{background:var(--sea);color:#fff;border-radius:6px;padding:0 8px;font-size:12px}
+.fbadmin{border:2px dashed var(--acc);border-radius:14px;padding:14px 16px;margin-bottom:20px}.fbadmin h3{font-size:17px;margin-bottom:8px}
+.fbrow{border-top:1px solid var(--line);padding:8px 0;font-size:14px;display:grid;gap:4px}.fbrow:first-of-type{border-top:0}
+.fbstats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:14px}
+.fbstats div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px}.fbstats b{display:block;font-size:26px;font-family:"Noto Serif TC",serif}
+.fbitem{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;display:grid;gap:8px}
+.fbitem.done{opacity:.7}.fbitem h3{font-size:17px}.fbitem .c{white-space:pre-wrap;background:var(--bg);border-radius:10px;padding:8px 10px}
+.st{border-radius:999px;padding:1px 10px;font-size:12px;white-space:nowrap}.st.open{background:var(--acc);color:#fff}.st.done{background:var(--sea2)}
 footer{margin-top:40px;border-top:1px solid var(--line);padding:22px 0 40px;font-size:14px;color:var(--mut)}
 </style>
 <div class="dlg" id="dlg" role="dialog" aria-modal="true" aria-labelledby="dlgT">
@@ -218,7 +236,7 @@ footer{margin-top:40px;border-top:1px solid var(--line);padding:22px 0 40px;font
     <div class="sim" id="sim"></div>
     <label>分類<select id="fCat"></select></label>
     <label>詳細說明<textarea id="fBody" maxlength="2000" placeholder="你的系級、試過哪些方法、卡在哪一步，越清楚越容易得到答案"></textarea></label>
-    <p class="muted" style="margin:0">不用登入，提問一律匿名。送出後 AI 助理會先從官網資料找答案並自動回覆，其他同學也能接著補充。</p>
+    <p class="muted" style="margin:0">不用登入，提問一律匿名。送出後 AI 助理會先從官網資料找答案並自動回覆，其他同學也能接著補充。連按兩下 Enter 就能送出。</p>
     <div class="err" id="fErr"></div>
     <div class="row" style="justify-content:flex-end"><button type="button" id="cancel">取消</button><button class="pri" type="submit">送出問題</button></div>
   </form>
@@ -243,7 +261,9 @@ const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&
 const ago=t=>{const d=(Date.now()-t)/1000;if(d<60)return"剛剛";if(d<3600)return Math.floor(d/60)+" 分鐘前";if(d<86400)return Math.floor(d/3600)+" 小時前";if(d<86400*30)return Math.floor(d/86400)+" 天前";const x=new Date(t);return x.getFullYear()+"/"+(x.getMonth()+1)+"/"+x.getDate()};
 const words=t=>t.toLowerCase().split(/\s+/).filter(Boolean);
 const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
-let mine=store.get("ndhu.mine",{}),myAns=store.get("ndhu.myans",{}),voted=store.get("ndhu.voted",{});
+let mine=store.get("ndhu.mine",{}),myAns=store.get("ndhu.myans",{}),voted=store.get("ndhu.voted",{}),fbDone=store.get("ndhu.fb",{});
+const FB_REASONS=["答非所問","資訊錯誤或過時","不夠詳細","連結打不開","沒說要找哪個單位","其他"];
+let fbOpen={},fbDraft={},fbFilter="open";
 let adminPw="";try{adminPw=sessionStorage.getItem("ndhu.admin")||""}catch(e){}
 let view="home",openId=null,term="",status="search",cur=null,pollT=null,searchT=null,homeT=null,listRes=null;
 
@@ -268,13 +288,29 @@ const isAdmin=()=>!!adminPw;
 
 /* ===== 首頁 ===== */
 function renderHome(){
-  $("#topics").innerHTML=CATS.filter(c=>c[2].length).map(([k,n,r])=>`<div class="topic"><h3>${esc(n)}</h3>
-   <div class="muted">負責：${r.map(([,gn])=>esc(gn)).join("、")}</div><div class="acts"><a href="#o-${r[0][0]}">聯絡處室</a></div></div>`).join("");
+  $("#topics").innerHTML=CATS.filter(c=>c[2].length||KB.some(e=>e.c===c[0])).map(([k,n,r])=>{const g=KB.filter(e=>e.c===k).length;
+   return`<button class="topic" data-topic="${esc(k)}" aria-expanded="${selTopic===k}" aria-controls="tpanel"><h3>${esc(n)}</h3><span class="n">${g} 項辦事指南 ${selTopic===k?"▴":"▾"}</span>
+   <span class="muted">負責：${r.map(([,gn])=>esc(gn)).join("、")||"—"}</span></button>`}).join("");
+  renderTopicPanel();
   $("#links").innerHTML=LINKS.map(([n,d,u])=>`<a href="${esc(u)}" target="_blank" rel="noopener"><b>${esc(n)} ↗</b><span>${esc(d)}</span></a>`).join("");
   homeSearch();
 }
+let selTopic=null,openGuide=null;
+function renderTopicPanel(){
+  const el=$("#tpanel");if(!selTopic){el.classList.remove("on");el.innerHTML="";return}
+  const [k,n]=catOf(selTopic);const G=KB.filter(e=>e.c===k);const rl=relLinks(k);
+  el.classList.add("on");
+  el.innerHTML=`<div class="tp-head"><h3>${esc(n)}</h3><button class="linkbtn" data-topic-close>收起</button></div>
+    ${G.map(e=>kbHTML(e,e.t===openGuide)).join("")||'<p class="muted">這個主題還沒有辦事指南。</p>'}
+    ${rl?`<div class="rel" style="margin:14px 0 0">負責處室：${rl}</div>`:""}
+    <p class="muted" style="margin:12px 0 0">找不到答案？<a href="#qa" data-ask>直接提問</a>，AI 助理會馬上回覆。</p>`;
+}
+$("#topics").addEventListener("click",e=>{const b=e.target.closest("[data-topic]");if(!b)return;
+  selTopic=selTopic===b.dataset.topic?null:b.dataset.topic;openGuide=null;renderHome();
+  if(selTopic)$("#tpanel").scrollIntoView({behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth",block:"start"})});
+$("#tpanel").addEventListener("click",e=>{if(e.target.closest("[data-topic-close]")){const k=selTopic;selTopic=null;renderHome();const b=document.querySelector(`[data-topic="${k}"]`);if(b)b.focus()}});
 function homeSearch(){
-  const t=$("#hq").value.trim();const r=$("#hres");if(!t){r.classList.remove("on");return}r.classList.add("on");
+  const t=$("#hq").value.trim();const r=$("#hres");$("#hask").hidden=!t;if(!t){r.classList.remove("on");return}r.classList.add("on");
   const ks=matchKB(t,4);const ls=LINKS.filter(([n,d])=>words(t).some(w=>(n+d).toLowerCase().includes(w))).slice(0,3);
   $("#hresK").innerHTML=(ks.map(e=>kbHTML(e)).join("")+ls.map(([n,d,u])=>`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(n)} ↗<br><span class="muted">${esc(d)}</span></a>`).join(""))||'<p class="muted">官網資料裡沒有找到相關說明。</p>';
   const os=[];for(const o of OFFICES)for(const g of o.g)if(words(t).every(w=>offText(o,g).includes(w)))os.push([o,g]);
@@ -299,25 +335,50 @@ async function renderList(){
       el.innerHTML=items.length?items.map(itemHTML).join(""):'<div class="empty">你的提問可能已被刪除。</div>'}catch(e){el.innerHTML=`<div class="empty">${esc(e.message)}</div>`}
     return;
   }
+  if(status==="fb"){
+    el.innerHTML='<div class="empty">載入中…</div>';
+    try{const {items,stats}=await api("/admin/feedback?status="+fbFilter);if(listRes!==my)return;
+      const tot=stats.good+stats.bad;const rate=tot?Math.round(stats.good/tot*100)+"%":"—";
+      el.innerHTML=`<div class="fbstats"><div><b>${rate}</b><span class="muted">覺得有幫助的比例</span></div><div><b>${stats.good}</b><span class="muted">有幫助</span></div><div><b>${stats.bad}</b><span class="muted">沒幫助</span></div><div><b>${stats.open}</b><span class="muted">待處理</span></div></div>
+      <div class="tools" id="fbf">${[["open","待處理"],["done","已處理"],["all","全部"]].map(([k,n])=>`<button data-fbf="${k}" aria-pressed="${fbFilter===k}">${n}</button>`).join("")}</div>`+
+      (items.length?items.map(f=>`<div class="fbitem ${f.status==="done"?"done":""}">
+        <div class="meta"><span class="st ${f.status==="done"?"done":"open"}">${f.status==="done"?"已處理":"待處理"}</span><span>${ago(f.created_at)}</span></div>
+        <h3>${f.title?esc(f.title):"（問題已刪除）"}</h3>
+        <div><b>問題在哪：</b>${esc(f.reasons||"（沒有勾選）")}</div>
+        ${f.comment?`<div class="c">${esc(f.comment)}</div>`:""}
+        ${f.answer?`<details><summary class="muted">AI 當時的回答</summary><div class="body" style="margin-top:6px">${esc(f.answer)}</div></details>`:""}
+        ${f.note?`<div class="muted">處理備註：${esc(f.note)}</div>`:""}
+        <div class="acts">${f.title?`<button data-q="${esc(f.qid)}">前往問題補充回答</button>`:""}<button data-fbst="${esc(f.id)}" data-to="${f.status==="done"?"open":"done"}">${f.status==="done"?"改回待處理":"標記已處理"}</button></div></div>`).join("")
+       :`<div class="empty">${fbFilter==="open"?"目前沒有待處理的回饋。":"沒有資料。"}</div>`);
+    }catch(e){el.innerHTML=`<div class="empty">${esc(e.message)}</div>`}
+    return;
+  }
   if(status==="all"){
     el.innerHTML='<div class="empty">載入中…</div>';
     try{const {items}=await api("/admin/recent");if(listRes!==my)return;el.innerHTML=items.length?items.map(itemHTML).join(""):'<div class="empty">目前沒有任何問題。</div>'}catch(e){el.innerHTML=`<div class="empty">${esc(e.message)}</div>`}
     return;
   }
-  if(!term){el.innerHTML='<div class="empty">輸入關鍵字，就會列出同學問過的相關問題。<br>找不到答案？直接按「我要提問」，不用登入，AI 助理會馬上回覆。</div>';return}
+  if(!term){el.innerHTML='<div class="empty">把問題打在上面的框框，會先列出官網辦事指南和同學問過的相關問題。<br>都不是你要的，就能直接用這句話提問，不用登入，AI 助理會馬上回覆。<div style="margin-top:14px"><button class="pri" data-ask>直接提問</button></div></div>';return}
   const ks=matchKB(term,2);
   const kbPart=ks.length?`<div class="kbbox"><h3>官網辦事指南</h3>${ks.map((e,i)=>kbHTML(e,i===0)).join("")}</div>`:"";
   el.innerHTML=kbPart+'<div class="empty">搜尋中…</div>';
   clearTimeout(searchT);searchT=setTimeout(async()=>{
     try{const {items}=await api("/search?q="+encodeURIComponent(term));if(listRes!==my)return;
-      el.innerHTML=kbPart+(items.length?items.map(itemHTML).join(""):'<div class="empty">沒有同學問過相關問題，換個關鍵字，或直接提問吧。</div>')}
+      el.innerHTML=kbPart+(items.length?items.map(itemHTML).join(""):'<div class="empty">還沒有同學問過相關問題。</div>')+'<div class="askcta"><span>'+(ks.length||items.length?"上面都不是你要找的？":"沒找到答案？")+'</span><button class="pri" data-ask>用這句話提問</button></div>'}
     catch(e){if(listRes===my)el.innerHTML=kbPart+`<div class="empty">${esc(e.message)}</div>`}
   },300);
 }
 $("#q").addEventListener("input",e=>{term=e.target.value.trim();if(status!=="search")setTab("search");renderList()});
+$("#list").addEventListener("click",async e=>{
+  const f=e.target.closest("[data-fbf]");if(f){fbFilter=f.dataset.fbf;renderList();return}
+  const b=e.target.closest("[data-fbst]");if(!b)return;
+  b.disabled=true;try{await api("/admin/feedback/"+b.dataset.fbst,{method:"POST",body:{status:b.dataset.to}});renderList()}catch(err){b.disabled=false;b.textContent=err.message}
+});
 $("#tabs").addEventListener("click",e=>{const b=e.target.closest("[data-s]");if(!b)return;setTab(b.dataset.s);renderList()});
 document.addEventListener("click",e=>{
-  if(e.target.closest("[data-vpn]")){e.preventDefault();$("#oq").value="vpn";location.hash="offices";setTimeout(renderOffices,0);return}
+  if(e.target.closest("[data-vpn]")){e.preventDefault();selTopic="it";openGuide="學校 VPN（SSL VPN）設定";
+    const go=()=>{renderHome();$("#tpanel").scrollIntoView({block:"start"})};
+    if(view!=="home"){location.hash="home";setTimeout(go,150)}else go();return}
   const b=e.target.closest("[data-q]");if(b){location.hash="q-"+b.dataset.q;return}
   const a=e.target.closest("[data-ask]");if(a){e.preventDefault();openAsk()}
 });
@@ -347,23 +408,52 @@ function renderDetail(){
   ${pending?'<div class="ans ai"><div class="meta"><b style="color:var(--ink)">AI 助理</b><span>正在查官網資料並回覆，約 10 秒…</span></div></div>':""}
   ${CFG.ai&&!hasAi&&!pending?`<div class="aibox"><span>${q.ai_state==="failed"?"AI 助理剛才沒有回覆成功。":"這題還沒有 AI 回覆。"}要請 AI 助理回答嗎？</span><button data-ai>請 AI 助理回答</button></div>`:""}
   <h3 style="font-size:20px;margin-bottom:12px">${A.length} 則回答</h3>
-  ${as.map(a=>{const v=!!voted[a.id];return`<div class="ans ${a.id===best?"best":""} ${a.ai?"ai":""}">
-    <div class="meta" style="margin-bottom:6px"><b style="color:var(--ink)">${a.ai?"AI 助理":myAns[a.id]?"我的回答":"同學"}</b><span>${ago(a.created_at)}</span>${a.id===best?'<span class="stamp">最佳解答</span>':""}</div>
+  ${fbAdminHTML()}
+  ${as.map(a=>{const v=!!voted[a.id];return`<div class="ans ${a.id===best?"best":""} ${a.ai?"ai":""} ${a.admin?"admin":""}">
+    <div class="meta" style="margin-bottom:6px"><b style="color:var(--ink)">${a.ai?"AI 助理":a.admin?'<span class="badge">管理員</span>':myAns[a.id]?"我的回答":"同學"}</b><span>${ago(a.created_at)}</span>${a.id===best?'<span class="stamp">最佳解答</span>':""}</div>
     <div class="body">${linkify(a.body)}</div>
-    ${a.ai?'<p class="muted" style="margin:8px 0 0">AI 回答僅供參考，規定與日期請以學校公告及承辦單位為準。</p>':""}
+    ${a.ai?'<p class="muted" style="margin:8px 0 0">AI 回答僅供參考，規定與日期請以學校公告及承辦單位為準。</p>'+fbHTML(a,!!mine[q.id]):""}
     <div class="acts"><button data-vote="${esc(a.id)}" aria-pressed="${v}" ${v?"disabled":""}>${v?"已覺得有用":"有用"} · ${Number(a.votes)||0}</button>
     ${own&&a.id!==best?`<button data-best="${esc(a.id)}">選為最佳解答</button>`:""}
     ${myAns[a.id]||isAdmin()?`<button data-del-a="${esc(a.id)}">刪除</button>`:""}</div></div>`}).join("")||(pending?"":'<div class="empty">還沒有回答。知道答案的話，幫忙回一下吧！</div>')}`;
   if(!$("#reply"))renderReplyForm();
 }
+function fbHTML(a,asker){
+  const d=fbDone[a.id];
+  if(d==="yes")return'<p class="fbdone">感謝回饋，很高興有幫上忙！</p>';
+  if(d==="no")return'<p class="fbdone">已收到你的回饋，管理員會再補充或修正這個回答。</p>';
+  if(fbOpen[a.id]){const dr=fbDraft[a.id]||(fbDraft[a.id]={r:[],c:""});
+    return`<div class="fbform" data-fbform="${esc(a.id)}"><b>這個回覆的問題在哪？（可複選）</b>
+      <div class="chips">${FB_REASONS.map(r=>`<label class="chip"><input type="checkbox" data-fbr="${esc(a.id)}" value="${esc(r)}" ${dr.r.includes(r)?"checked":""}>${esc(r)}</label>`).join("")}</div>
+      <textarea data-fbc="${esc(a.id)}" maxlength="500" placeholder="可以補充說明：你真正想問的是什麼、哪裡不對，或你後來找到的正確答案">${esc(dr.c)}</textarea>
+      <div class="row" style="justify-content:flex-end"><button type="button" data-fbcancel="${esc(a.id)}">取消</button><button type="button" class="pri" data-fbsend="${esc(a.id)}">送出回饋</button></div>
+      <div class="err" data-fberr="${esc(a.id)}"></div></div>`}
+  return`<div class="fb ${asker?"me":""}"><span>${asker?"AI 的回答有解決你的問題嗎？":"這個 AI 回覆有幫助嗎？"}</span><button data-fbyes="${esc(a.id)}">有幫助</button><button data-fbno="${esc(a.id)}">沒幫助</button></div>`;
+}
+function fbAdminHTML(){
+  const F=cur.feedback;if(!isAdmin()||!F||!F.length)return"";
+  return`<div class="fbadmin"><h3>使用者對 AI 回覆的回饋（只有管理員看得到）</h3>${F.map(f=>`<div class="fbrow">
+    <div class="meta"><span class="st ${f.helpful?"done":f.status==="done"?"done":"open"}">${f.helpful?"有幫助":f.status==="done"?"沒幫助・已處理":"沒幫助・待處理"}</span><span>${ago(f.created_at)}</span></div>
+    ${f.reasons?`<div><b>問題在哪：</b>${esc(f.reasons)}</div>`:""}${f.comment?`<div>${esc(f.comment)}</div>`:""}
+    ${!f.helpful?`<div><button class="linkbtn" data-fbst2="${esc(f.id)}" data-to="${f.status==="done"?"open":"done"}">${f.status==="done"?"改回待處理":"標記已處理"}</button></div>`:""}</div>`).join("")}
+    <p class="muted" style="margin:8px 0 0">可以在下方以管理員身分補充正確答案；如果是官網資料錯誤或缺漏，記下來更新 data.json。</p></div>`;
+}
 function renderReplyForm(){
-  $("#dreply").innerHTML=`<form class="reply" id="reply"><label for="rBody" style="font-weight:700">你的回答（匿名）</label><textarea id="rBody" maxlength="3000" placeholder="分享你的經驗或做法；若有官方公告，附上網址更好"></textarea>
+  $("#dreply").innerHTML=`<form class="reply" id="reply"><label for="rBody" style="font-weight:700">${isAdmin()?"以管理員身分回答（會顯示「管理員」標籤）":"你的回答（匿名）"}</label><textarea id="rBody" maxlength="3000" placeholder="分享你的經驗或做法；若有官方公告，附上網址更好"></textarea>
   <div class="row" style="justify-content:flex-end"><button class="pri" type="submit">送出回答</button></div><div class="err" id="rErr"></div></form>`;
 }
 $("#detail").addEventListener("click",async e=>{
   const t=e.target.closest("button");if(!t||!cur||!cur.question)return;const q=cur.question;
   if(t.hasAttribute("data-back")){location.hash="qa";return}
+  if(t.dataset.fbno){fbOpen[t.dataset.fbno]=1;renderDetail();const f=document.querySelector(`[data-fbform="${t.dataset.fbno}"]`);if(f)f.scrollIntoView({block:"nearest"});return}
+  if(t.dataset.fbcancel){delete fbOpen[t.dataset.fbcancel];renderDetail();return}
   try{
+    if(t.dataset.fbyes){t.disabled=true;await api("/a/"+t.dataset.fbyes+"/feedback",{method:"POST",body:{helpful:true}});fbDone[t.dataset.fbyes]="yes";store.set("ndhu.fb",fbDone);renderDetail();return}
+    if(t.dataset.fbsend){const id=t.dataset.fbsend,dr=fbDraft[id]||{r:[],c:""};
+      if(!dr.r.length&&!dr.c.trim()){document.querySelector(`[data-fberr="${id}"]`).textContent="請勾選問題在哪裡，或簡單寫一下。";return}
+      t.disabled=true;await api("/a/"+id+"/feedback",{method:"POST",body:{helpful:false,reasons:dr.r,comment:dr.c}});
+      fbDone[id]="no";store.set("ndhu.fb",fbDone);delete fbOpen[id];delete fbDraft[id];renderDetail();return}
+    if(t.dataset.fbst2){t.disabled=true;await api("/admin/feedback/"+t.dataset.fbst2,{method:"POST",body:{status:t.dataset.to}});loadDetail(q.id);return}
     if(t.dataset.vote){t.disabled=true;const r=await api("/a/"+t.dataset.vote+"/vote",{method:"POST"});voted[t.dataset.vote]=1;store.set("ndhu.voted",voted);const a=cur.answers.find(x=>x.id===t.dataset.vote);if(a)a.votes=r.votes;renderDetail();return}
     if(t.dataset.best){await api("/q/"+q.id+"/best",{method:"POST",body:{aid:t.dataset.best,ownerToken:mine[q.id]}});loadDetail(q.id);return}
     if(t.dataset.delA){if(t.dataset.sure!=="1"){t.dataset.sure="1";t.textContent="再按一次確認刪除";return}
@@ -373,6 +463,9 @@ $("#detail").addEventListener("click",async e=>{
     if(t.hasAttribute("data-ai")){t.disabled=true;t.textContent="已送出…";await api("/q/"+q.id+"/ai",{method:"POST"});loadDetail(q.id);return}
   }catch(err){t.disabled=false;t.textContent=err.message||"操作失敗，請稍後再試"}
 });
+$("#detail").addEventListener("change",e=>{const c=e.target.closest("[data-fbr]");if(!c)return;const id=c.dataset.fbr;const dr=fbDraft[id]||(fbDraft[id]={r:[],c:""});
+  dr.r=[...document.querySelectorAll(`[data-fbr="${id}"]:checked`)].map(x=>x.value);const er=document.querySelector(`[data-fberr="${id}"]`);if(er)er.textContent=""});
+$("#detail").addEventListener("input",e=>{const c=e.target.closest("[data-fbc]");if(!c)return;const id=c.dataset.fbc;(fbDraft[id]||(fbDraft[id]={r:[],c:""})).c=c.value});
 $("#dreply").addEventListener("submit",async e=>{
   e.preventDefault();const body=$("#rBody").value.trim();if(body.length<2){$("#rErr").textContent="請先寫下回答內容。";return}
   const btn=e.target.querySelector("button[type=submit]");btn.disabled=true;$("#rErr").textContent="";
@@ -383,8 +476,6 @@ $("#dreply").addEventListener("submit",async e=>{
 /* ===== 處室資訊 ===== */
 function renderOffices(){
   const t=$("#oq").value.trim();
-  const G=t?KB.filter(e=>words(t).every(w=>(e.t+e.a+e.k.join(" ")).toLowerCase().includes(w))):KB;
-  $("#guides").innerHTML=G.length?`<p class="muted" style="margin:0 0 10px">${t?"找到 "+G.length+" 項":"共 "+G.length+" 項"}</p>`+CATS.map(([k,n])=>{const g=G.filter(e=>e.c===k);return g.length?`<h3 style="font-size:18px;margin:16px 0 8px">${esc(n)}</h3>`+g.map(e=>kbHTML(e)).join(""):""}).join(""):'<p class="muted">沒有相符的辦事指南。</p>';
   const L=OFFICES.map(o=>({o,g:t?o.g.filter(g=>words(t).every(w=>offText(o,g).includes(w))||words(t).every(w=>(o.n+o.d).toLowerCase().includes(w))):o.g})).filter(x=>x.g.length);
   $("#olist").innerHTML=L.length?L.map(({o,g})=>`<article class="off ${hiOff===o.k?"hi":""}" id="off-${o.k}"><header><h2>${esc(o.n)}</h2><a href="${esc(o.url)}" target="_blank" rel="noopener">官網 ↗</a></header>
     <p style="margin:6px 0 0">${esc(o.d)}</p>${o.info.length?`<div class="info">${o.info.map(i=>`<span>${esc(i)}</span>`).join("")}</div>`:""}
@@ -408,7 +499,7 @@ addEventListener("hashchange",show);
 
 /* ===== 提問 ===== */
 const dlg=$("#dlg");
-function openAsk(){$("#fErr").textContent="";$("#fTitle").value=$("#hq").value||$("#q").value;dlg.classList.add("on");$("#fTitle").focus();similar()}
+function openAsk(){$("#fErr").textContent="";$("#fTitle").value=(view==="home"?$("#hq").value:view==="qa"?$("#q").value:"").trim();dlg.classList.add("on");$("#fTitle").focus();similar()}
 $("#cancel").onclick=()=>dlg.classList.remove("on");
 dlg.addEventListener("keydown",e=>{if(e.key==="Escape")dlg.classList.remove("on")});
 let simT=null;
@@ -431,14 +522,18 @@ $("#form").addEventListener("submit",async e=>{
   catch(err){$("#fErr").textContent="送出失敗："+err.message}finally{btn.disabled=false}
 });
 
+let lastEnter=0;
+document.addEventListener("keydown",e=>{if(e.key!=="Enter"||e.isComposing||e.keyCode===229||e.shiftKey)return;const t=e.target,f=t.closest&&t.closest("#form,#reply");if(!f||!t.matches("input[type=text],textarea"))return;
+  const now=Date.now();if(now-lastEnter<500){e.preventDefault();lastEnter=0;if(t.tagName==="TEXTAREA"){const p=t.selectionStart;if(p>0&&t.value[p-1]==="\n"){t.value=t.value.slice(0,p-1)+t.value.slice(p);t.selectionStart=t.selectionEnd=p-1}}f.requestSubmit()}
+  else{lastEnter=now;if(t.tagName!=="TEXTAREA")e.preventDefault()}});
 /* ===== 管理員 ===== */
 const adm=$("#adm");
 function paintAdmin(){document.body.classList.toggle("admin-on",isAdmin());$("#admLink").innerHTML=isAdmin()?'管理員模式 <button class="linkbtn" id="admOut">登出</button>':'<button class="linkbtn" id="admIn">管理員登入</button>'}
 $("#admLink").addEventListener("click",e=>{if(e.target.id==="admIn"){$("#admErr").textContent="";adm.classList.add("on");$("#admPw").focus()}
-  if(e.target.id==="admOut"){adminPw="";try{sessionStorage.removeItem("ndhu.admin")}catch(x){}paintAdmin();if(status==="all")setTab("search");show()}});
+  if(e.target.id==="admOut"){adminPw="";try{sessionStorage.removeItem("ndhu.admin")}catch(x){}paintAdmin();if(status==="all"||status==="fb")setTab("search");$("#dreply").innerHTML="";show()}});
 $("#admCancel").onclick=()=>adm.classList.remove("on");
 $("#admForm").addEventListener("submit",async e=>{e.preventDefault();const pw=$("#admPw").value;const old=adminPw;adminPw=pw;
-  try{await api("/admin/check");try{sessionStorage.setItem("ndhu.admin",pw)}catch(x){}adm.classList.remove("on");$("#admPw").value="";paintAdmin();show()}
+  try{await api("/admin/check");try{sessionStorage.setItem("ndhu.admin",pw)}catch(x){}adm.classList.remove("on");$("#admPw").value="";paintAdmin();$("#dreply").innerHTML="";if(openId)loadDetail(openId);show()}
   catch(err){adminPw=old;$("#admErr").textContent=err.message}});
 
 /* ===== 啟動 ===== */
